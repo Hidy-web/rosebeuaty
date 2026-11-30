@@ -186,6 +186,12 @@ const KAKAO_ERROR: Record<string, string> = {
   no_message_consent: "'카카오톡 메시지 전송' 동의가 없어요. 동의항목을 켠 뒤 다시 연결해 주세요",
   not_connected: "아직 카카오톡이 연결되지 않았어요",
   bad_slot: "다시 시도해 주세요",
+  token_KOE010: "클라이언트 시크릿이 틀렸어요. 카카오 REST API 키 화면의 클라이언트 시크릿을 Vercel KAKAO_CLIENT_SECRET에 다시 넣고 Redeploy 해 주세요",
+  token_invalid_client: "클라이언트 시크릿이 틀렸어요. 카카오 REST API 키 화면의 클라이언트 시크릿을 Vercel KAKAO_CLIENT_SECRET에 다시 넣고 Redeploy 해 주세요",
+  token_KOE101: "REST API 키가 틀렸어요. 카카오 '플랫폼 키 > REST API 키' 값을 Vercel KAKAO_REST_API_KEY에 다시 넣고 Redeploy 해 주세요",
+  token_KOE006: "리다이렉트 URI가 안 맞아요. 카카오 REST API 키 화면에 https://rosebeuaty.vercel.app/api/kakao/callback 을 그대로 넣어 주세요",
+  token_KOE320: "로그인 확인 코드가 만료됐어요. 다시 연결해 주세요",
+  auth_access_denied: "카카오 로그인에서 동의하지 않았어요. 다시 연결해서 동의해 주세요",
   db_update_needed: "데이터베이스 업데이트가 필요해요. 안내받은 SQL을 먼저 실행해 주세요",
 };
 
@@ -280,15 +286,17 @@ function KakaoBox({ toast }: { toast: (m: string) => void }) {
             <div key={p.slot} style={{ borderTop: "1px solid rgba(0,0,0,.08)", padding: "10px 0" }}>
               <p>
                 <b>{p.label || `알림 ${p.slot}`}</b> ·{" "}
-                {p.connected ? `연결됨${p.last_sent_at ? ` · 마지막 알림 ${when(p.last_sent_at)}` : p.connected_at ? ` · ${when(p.connected_at)} 연결` : ""}` : "초대 링크 보냄 · 아직 연결 전"}
+                {p.connected ? `연결됨${p.last_sent_at ? ` · 마지막 알림 ${when(p.last_sent_at)}` : p.connected_at ? ` · ${when(p.connected_at)} 연결` : ""}` : "아직 연결 전"}
               </p>
-              {p.connected && p.last_error && <p className="note">⚠️ {KAKAO_ERROR[p.last_error] ?? `최근 알림을 보내지 못했어요 (${p.last_error})`}</p>}
+              {p.last_error && (
+                <p className="note">⚠️ {KAKAO_ERROR[p.last_error] ?? (p.connected ? `최근 알림을 보내지 못했어요 (${p.last_error})` : `카카오 연결에 실패했어요 (${p.last_error})`)}</p>
+              )}
               <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                 {p.connected && <button className="btn sm ghost" disabled={busy} onClick={() => test(p)}>시험 알림</button>}
                 {(!p.connected || p.last_error) && (
                   <button className="btn sm ghost" disabled={busy} onClick={() => start(p.slot, "invite", p.label)}>초대 링크 다시 복사</button>
                 )}
-                {p.connected && p.last_error && (
+                {(!p.connected || p.last_error) && (
                   <button className="btn sm ghost" disabled={busy} onClick={() => start(p.slot, "self", p.label)}>이 휴대폰에서 다시 연결</button>
                 )}
                 <button className="btn sm ghost" disabled={busy} onClick={() => remove(p)}>{p.connected ? "알림 끊기" : "초대 취소"}</button>
