@@ -37,6 +37,10 @@ export default function PortfolioTab({ data, reload, toast }: TabProps) {
   const [drag, setDrag] = useState(false);
   const [delId, setDelId] = useState<string | null>(null);
   const [newCat, setNewCat] = useState<string | null>(null);
+  const [editId, setEditId] = useState<string | null>(null);
+  const [editTitle, setEditTitle] = useState("");
+  const [editCat, setEditCat] = useState("");
+  const [saving, setSaving] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -124,6 +128,26 @@ export default function PortfolioTab({ data, reload, toast }: TabProps) {
       ...portfolio.filter((x) => x.id !== p.id && x.id !== q.id).map((x) => c.from("portfolio_items").update({ sort: order.indexOf(x.id) }).eq("id", x.id)),
     ]);
     if (res.some((r) => r.error)) toast("순서를 바꾸지 못했어요");
+    reload();
+  }
+
+  function startEdit(p: PortfolioItem) {
+    setDelId(null);
+    setEditId(p.id);
+    setEditTitle(p.title);
+    setEditCat(p.category_id ?? pcats[0]?.id ?? "");
+  }
+
+  async function saveEdit(p: PortfolioItem) {
+    const t = editTitle.trim();
+    if (!t) return toast("제목을 입력해 주세요");
+    if (!editCat) return toast("분류를 골라 주세요");
+    setSaving(true);
+    const r = await sb().from("portfolio_items").update({ title: t, category_id: editCat }).eq("id", p.id);
+    setSaving(false);
+    if (r.error) return toast("저장하지 못했어요. 다시 시도해 주세요");
+    setEditId(null);
+    toast("제목과 분류를 바꿨어요");
     reload();
   }
 
@@ -243,6 +267,18 @@ export default function PortfolioTab({ data, reload, toast }: TabProps) {
                 <span className="tag">{catName(p.category_id)}</span>
                 <span className="cap">{p.title}</span>
               </div>
+              {editId === p.id ? (
+                <div className="pf-edit">
+                  <input value={editTitle} maxLength={60} onChange={(e) => setEditTitle(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") saveEdit(p); if (e.key === "Escape") setEditId(null); }} placeholder="제목" aria-label="제목" autoFocus />
+                  <select value={editCat} onChange={(e) => setEditCat(e.target.value)} aria-label="분류">
+                    {pcats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                  </select>
+                  <div className="row-actions">
+                    <button className="btn sm" disabled={saving} onClick={() => saveEdit(p)}>{saving ? "저장 중…" : "저장"}</button>
+                    <button className="btn sm ghost" disabled={saving} onClick={() => setEditId(null)}>취소</button>
+                  </div>
+                </div>
+              ) : (
               <div className="row-actions">
                 <button className="btn sm ghost" aria-label="앞으로" disabled={i === 0} onClick={() => move(p, -1)}>←</button>
                 <button className="btn sm ghost" aria-label="뒤로" disabled={i === portfolio.length - 1} onClick={() => move(p, 1)}>→</button>
@@ -251,7 +287,9 @@ export default function PortfolioTab({ data, reload, toast }: TabProps) {
                 ) : (
                   <button className="btn sm danger" onClick={() => setDelId(p.id)}>삭제</button>
                 )}
+                <button className="btn sm ghost" onClick={() => startEdit(p)}>수정</button>
               </div>
+              )}
             </div>
           ))}
         </div>
