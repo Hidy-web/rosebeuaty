@@ -1,4 +1,5 @@
 "use client";
+import { faqList, type Faq } from "@/lib/faq";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { imageUrl, reviewErrorText, reviewPhotoUrl, sb } from "@/lib/supabase";
 import { compressImage } from "@/lib/image";
@@ -179,6 +180,7 @@ export default function GuestApp() {
           {tab === "lookup" && <LookupTab initialCode={lookupCode} />}
         </div>
       </div>
+      <FaqSection items={faqList(st.faq)} />
       <p className="footer">
         {st.shop_name} · <a href="/privacy"><b>개인정보 처리방침</b></a> · <a href="/admin">관리자</a>
       </p>
@@ -433,5 +435,23 @@ function LookupTab({ initialCode }: { initialCode: string }) {
         </div>
       )}
     </div>
+  );
+}
+
+function FaqSection({ items }: { items: Faq[] }) {
+  if (!items.length) return null;
+  return (
+    <section className="faq-section" aria-labelledby="faq-title">
+      <h2 id="faq-title">자주 묻는 질문</h2>
+      <div>
+        {items.map((f, i) => (
+          <details className="faq" key={i}>
+            <summary>{f.q}</summary>
+            <p>{f.a}</p>
+          </details>
+        ))}
+      </div>
+      <p className="note">더 궁금한 점은 예약 신청 후 연락드릴 때 편하게 물어봐 주세요.</p>
+    </section>
   );
 }

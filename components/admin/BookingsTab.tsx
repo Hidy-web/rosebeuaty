@@ -150,7 +150,7 @@ export default function BookingsTab({ data, reload, toast, onPending }: TabProps
                       {(b.discount ?? 0) > 0 && <> · 할인 −{won(b.discount!)}</>}
                     </div>}
                   </div>
-                  <div className="muted num" style={{ fontSize: ".8rem", textAlign: "right" }}>{b.code}</div>
+                  <div className="code muted num" style={{ fontSize: ".8rem", textAlign: "right" }}>{b.code}</div>
                   <div className="acts">
                     {isBlock(b) && (
                       <button className="btn sm danger" onClick={() => removeBlock(b)}>지우기 (시간 다시 열기)</button>
