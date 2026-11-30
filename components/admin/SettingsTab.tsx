@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { sb } from "@/lib/supabase";
 import type { Region, Settings } from "@/lib/types";
 import { DEFAULT_EXTRA_NOTICE, hm } from "@/lib/time";
@@ -41,7 +41,7 @@ export default function SettingsTab({ data, reload, toast }: TabProps) {
       <h3>가게 정보</h3>
       <div className="settings">
         <div className="field"><label htmlFor="s-name">가게 이름</label><input id="s-name" value={s.shop_name} onChange={(e) => set("shop_name", e.target.value)} /></div>
-        <div className="field"><label htmlFor="s-tag">첫 화면 문구</label><input id="s-tag" value={s.tagline} onChange={(e) => set("tagline", e.target.value)} /></div>
+        <div className="field"><label htmlFor="s-tag">첫 화면 문구</label><OneLine id="s-tag" value={s.tagline} onChange={(v) => set("tagline", v)} /></div>
       </div>
       <h3>예약금 · 계좌</h3>
       <div className="settings">
@@ -83,7 +83,7 @@ export default function SettingsTab({ data, reload, toast }: TabProps) {
       <h3>약속 문구</h3>
       <p className="note">첫 화면과 예약 완료 화면에 보여요. 비우면 나오지 않아요.</p>
       <div className="field"><label htmlFor="s-promise">문구</label>
-        <input id="s-promise" value={s.promise ?? DEFAULT_PROMISE} onChange={(e) => set("promise", e.target.value)} /></div>
+        <OneLine id="s-promise" value={s.promise ?? DEFAULT_PROMISE} onChange={(v) => set("promise", v)} /></div>
       <h3>별도 비용 안내</h3>
       <p className="note">메뉴·가격 화면과 예약 신청 화면에 보여요. 한 줄에 하나씩 적어 주세요. 비우면 안내가 나오지 않아요.</p>
       <div className="field"><label htmlFor="s-extra">안내 문구</label>
@@ -124,6 +124,22 @@ export default function SettingsTab({ data, reload, toast }: TabProps) {
       <KakaoBox toast={toast} />
       <PasswordBox toast={toast} />
     </section>
+  );
+}
+
+/** 한 줄 문구지만 길면 줄바꿈해서 전부 보이게 하는 입력칸 (엔터는 띄어쓰기로 바꿔요) */
+function OneLine({ id, value, onChange }: { id: string; value: string; onChange: (v: string) => void }) {
+  const ref = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = el.scrollHeight + 2 + "px";
+  }, [value]);
+  return (
+    <textarea ref={ref} id={id} className="oneline" rows={1} value={value}
+      onChange={(e) => onChange(e.target.value.replace(/\s*\n+\s*/g, " "))}
+      onKeyDown={(e) => { if (e.key === "Enter") e.preventDefault(); }} />
   );
 }
 
