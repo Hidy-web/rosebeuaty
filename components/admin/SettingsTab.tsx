@@ -252,10 +252,13 @@ function KakaoBox({ toast }: { toast: (m: string) => void }) {
   }
 
   async function add(mode: "self" | "invite") {
-    if (!nextSlot) return toast("알림은 5명까지 받을 수 있어요");
     const label = name.trim() || (mode === "self" ? "나" : "");
     if (mode === "invite" && !label) return toast("초대할 분의 이름을 먼저 적어 주세요");
-    await start(nextSlot, mode, label);
+    // 같은 이름으로 아직 연결 전인 줄이 있으면 새 줄을 만들지 않고 그 줄을 다시 써요.
+    const same = people.find((p) => !p.connected && p.label === label);
+    const slot = same?.slot ?? nextSlot;
+    if (!slot) return toast("알림은 5명까지 받을 수 있어요. 안 쓰는 줄을 지워 주세요");
+    await start(slot, mode, label);
   }
 
   async function test(p: KakaoPerson) {

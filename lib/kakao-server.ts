@@ -73,6 +73,12 @@ export async function saveLink(id: number, patch: Partial<Link>) {
   if (error) throw new Error("db_update_needed");
 }
 
+/** 그 사람 줄을 지워서 칸을 비워요. */
+export async function deleteLink(id: number) {
+  const { error } = await serviceDb().from("kakao_link").delete().eq("id", id);
+  if (error) throw new Error("db_update_needed");
+}
+
 /** 카카오 로그인 state 값으로 어느 사람(줄)의 연결인지 찾아요. 하루 안에 만든 것만 받아요. */
 export async function linkByState(state: string): Promise<Link | null> {
   const { data } = await serviceDb().from("kakao_link").select("*").eq("oauth_state", state).maybeSingle();
