@@ -28,17 +28,23 @@ export async function GET(req: Request) {
   const back = (result: string) =>
     toAdmin ? Response.redirect(`${u.origin}/admin?kakao=${encodeURIComponent(result)}`, 302) : page(result);
   const code = u.searchParams.get("code");
-  if (u.searchParams.get("error")) return back(u.searchParams.get("error") === "access_denied" ? "denied" : "error");
-  if (!code || !state) return back("error");
+  const kakaoError = u.searchParams.get("error");
+  if (!state) return back("error");
 
   // 관리자 화면에서 만든 연결인지 확인해요.
   const link = await linkByState(state).catch(() => null);
   if (!link) return back("expired");
   await saveLink(link.id, { oauth_state: null, oauth_state_at: null });
 
+  // 실패하면 이유를 그 사람 줄에 적어 둬서 관리자 설정 화면에 보이게 해요.
+  if (kakaoError || !code) {
+    await saveLink(link.id, { last_error: "auth_" + (kakaoError || "no_code") }).catch(() => {});
+    return back(kakaoError === "access_denied" ? "denied" : "error");
+  }
   try {
     await exchangeCode(req, link.id, code);
-  } catch {
+  } catch (e) {
+    await saveLink(link.id, { last_error: e instanceof Error ? e.message.slice(0, 60) : "token_unknown" }).catch(() => {});
     return back("token_failed");
   }
   try {

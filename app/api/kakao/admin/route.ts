@@ -1,5 +1,5 @@
 // 관리자 설정 화면의 카카오톡 알림: 상태 보기 · 시험 보내기 · 연결 끊기 (사람별)
-import { getLink, getLinks, isAdminRequest, keepAlive, missingEnv, saveLink, sendMemo, validSlot, type Link } from "@/lib/kakao-server";
+import { deleteLink, getLink, getLinks, isAdminRequest, keepAlive, missingEnv, sendMemo, validSlot, type Link } from "@/lib/kakao-server";
 
 export const dynamic = "force-dynamic";
 
@@ -23,10 +23,14 @@ export async function POST(req: Request) {
   try {
     if (action === "test" || action === "disconnect") {
       if (!validSlot(slot)) return Response.json({ error: "bad_slot" }, { status: 400 });
-      const l = await getLink(slot);
-      if (!l?.refresh_token) throw new Error("not_connected");
-      if (action === "test") await sendMemo(l, "시험 알림이에요. 카카오톡 예약 알림이 잘 연결돼 있어요.", `${origin}/admin`);
-      else await saveLink(slot, { access_token: null, access_expires_at: null, refresh_token: null, refresh_expires_at: null, last_error: "", connected_at: null, last_sent_at: null, label: "" });
+      if (action === "disconnect") {
+        // 연결 전(초대만 한) 줄도 지울 수 있어요.
+        await deleteLink(slot);
+      } else {
+        const l = await getLink(slot);
+        if (!l?.refresh_token) throw new Error("not_connected");
+        await sendMemo(l, "시험 알림이에요. 카카오톡 예약 알림이 잘 연결돼 있어요.", `${origin}/admin`);
+      }
     } else {
       await keepAlive(await getLinks());
     }
