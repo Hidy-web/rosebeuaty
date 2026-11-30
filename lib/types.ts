@@ -99,6 +99,8 @@ export type Booking = {
   review_token?: string | null;
   /** online: 손님 예약, manual: 관리자가 직접 넣은 예약, block: 개인 일정(시간 막기) */
   kind?: "online" | "manual" | "block";
+  /** false면 손님이 적은 대략적인 시간이라 전화로 맞춰야 해요 */
+  time_fixed?: boolean;
   status: "pending" | "confirmed" | "done" | "canceled";
   memo: string;
   created_at: string;
