@@ -54,6 +54,7 @@ alter table settings add column if not exists refund_policy text not null defaul
 alter table settings add column if not exists promise text not null default '행사 시간에 늦지 않도록 전날 꼭 확인 연락을 드려요.';
 -- 카카오페이 송금 링크 (선택)
 alter table settings add column if not exists faq jsonb;
+alter table settings add column if not exists review_notice text;
 alter table settings add column if not exists kakaopay_url text not null default '' check (kakaopay_url = '' or kakaopay_url ~ '^https://qr\.kakaopay\.com/');
 alter table settings enable row level security;
 drop policy if exists "settings public read" on settings;
