@@ -306,3 +306,34 @@ input,select,textarea{font-size:16px}
 /* 설정·관리자 패널: 안쪽 줄(지역·할증 줄 등)이 길어도 패널이 화면보다 넓어지지 않게 */
 .panel{grid-template-columns:minmax(0,1fr)}
 .field textarea.oneline{min-height:0;resize:none;overflow:hidden;line-height:1.45}
+/* 메뉴 가격 탭: 분류 묶음도 화면 폭에 맞추고, 좁은 화면에선 메뉴 줄을 두 줄로 */
+.price-group{grid-template-columns:minmax(0,1fr)}
+@media (max-width:480px){
+  .svc-edit .sname{flex-basis:calc(100% - 70px)}
+  .svc-edit .pinput{margin-left:auto}
+}
+/* 자주 묻는 질문 (손님 첫 화면) */
+.faq-section{display:grid;gap:8px;min-width:0}
+.faq-section h2{font-size:1.25rem}
+.faq{border-top:1px solid var(--line)}
+.faq:last-child{border-bottom:1px solid var(--line)}
+.faq summary{list-style:none;cursor:pointer;padding:14px 0;font-weight:500;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";color:var(--accent);font-weight:700;font-size:1.2rem;flex-shrink:0}
+.faq[open] summary::after{content:"−"}
+.faq p{padding:0 0 14px;font-size:.9rem;color:var(--muted);white-space:pre-line;line-height:1.6}
+/* 자주 묻는 질문 편집 (관리자) */
+.qa{border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:8px;background:var(--bg);min-width:0}
+.qa-ctl{display:flex;gap:6px;justify-content:flex-end}
+/* 관리자 탭 줄: 휴대폰에서 옆으로 숨지 않게 줄바꿈 */
+.admin .tabs{flex-wrap:wrap;overflow-x:visible;row-gap:0}
+@media (max-width:480px){ .admin .tabs button{padding:9px 10px;font-size:.92rem} }
+/* 예약 목록: 휴대폰에서는 날짜·예약번호를 위 한 줄에, 내용은 화면 폭 전체로 */
+@media (max-width:480px){
+  .bk{grid-template-columns:minmax(0,1fr) auto;gap:6px 10px}
+  .bk .when{grid-row:1;grid-column:1;text-align:left;min-width:0;display:flex;gap:8px;align-items:baseline}
+  .bk .when small{display:inline}
+  .bk .code{grid-row:1;grid-column:2}
+  .bk .who{grid-row:2;grid-column:1 / -1}
+  .bk .acts{grid-column:1 / -1}
+}

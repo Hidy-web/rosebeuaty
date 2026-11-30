@@ -8,9 +8,10 @@ import MenuTab from "./MenuTab";
 import PortfolioTab from "./PortfolioTab";
 import ReviewsTab from "./ReviewsTab";
 import SettingsTab from "./SettingsTab";
+import FaqTab from "./FaqTab";
 import { dLabel, seoulNow } from "@/lib/time";
 
-type Tab = "bookings" | "menu" | "portfolio" | "reviews" | "settings";
+type Tab = "bookings" | "menu" | "portfolio" | "reviews" | "faq" | "settings";
 
 export default function AdminApp() {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
@@ -105,6 +106,7 @@ function Dashboard({ email }: { email: string }) {
     ["menu", "메뉴 가격"],
     ["portfolio", "포트폴리오"],
     ["reviews", "리뷰"],
+    ["faq", "자주 묻는 질문"],
     ["settings", "설정"],
   ];
   const props = { data, reload, toast: toast.show };
@@ -133,6 +135,7 @@ function Dashboard({ email }: { email: string }) {
         {tab === "menu" && <MenuTab {...props} />}
         {tab === "portfolio" && <PortfolioTab {...props} />}
         {tab === "reviews" && <ReviewsTab {...props} />}
+        {tab === "faq" && <FaqTab {...props} />}
         {tab === "settings" && <SettingsTab {...props} />}
       </div>
       <Toast msg={toast.msg} />

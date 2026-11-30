@@ -27,6 +27,8 @@ export type Settings = {
   promise?: string;
   /** 카카오페이 송금 링크 (https://qr.kakaopay.com/...) */
   kakaopay_url?: string;
+  /** 손님 첫 화면 자주 묻는 질문 [{q, a}] */
+  faq?: { q: string; a: string }[];
   open_min: number;
   close_min: number;
   buffer_min: number;
