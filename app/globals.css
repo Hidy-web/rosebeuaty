@@ -303,3 +303,6 @@ input,select,textarea{font-size:16px}
 .rv-thumb button{position:absolute;top:-6px;right:-6px;width:24px;height:24px;border-radius:50%;border:0;background:var(--ink);color:var(--bg);font-size:.9rem;line-height:1;padding:0}
 .rv-add{width:72px;height:72px;border-radius:10px;border:1px dashed var(--line);background:var(--surface);color:var(--muted);font-size:.85rem}
 .rv-thumb .rv-confirm{width:auto;height:24px;padding:0 8px;border-radius:12px;background:var(--danger,#c0392b);color:#fff;font-size:.75rem}
+/* 설정·관리자 패널: 안쪽 줄(지역·할증 줄 등)이 길어도 패널이 화면보다 넓어지지 않게 */
+.panel{grid-template-columns:minmax(0,1fr)}
+.field textarea.oneline{min-height:0;resize:none;overflow:hidden;line-height:1.45}
