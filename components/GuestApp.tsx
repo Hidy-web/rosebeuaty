@@ -431,7 +431,13 @@ function LookupTab({ initialCode }: { initialCode: string }) {
         <div className="card summary">
           <div><span className="muted">예약번호</span><b className="num">{res.code}</b></div>
           <div><span className="muted">상태</span><span className={`pill st-${res.status}`}>{STATUS_LABEL[res.status!]}</span></div>
-          <div><span className="muted">방문 시간</span><span className="num">{dLabel(res.date!)} {hm(res.start_min!)}</span></div>
+          <div>
+            <span className="muted">방문 시간</span>
+            <span className="num" style={{ textAlign: "right" }}>
+              {dLabel(res.date!)} {hm(res.start_min!)}
+              {res.time_fixed === false && res.duration_min ? <>–{hm(res.start_min! + res.duration_min)}<br /><small className="muted">대략적인 시간이에요. 전화로 정확한 시간을 맞춰 드릴게요</small></> : null}
+            </span>
+          </div>
           <div><span className="muted">메뉴</span><span style={{ textAlign: "right" }}>{res.items?.map((i) => i.name + (i.n > 1 ? ` ×${i.n}` : "")).join(", ")}</span></div>
           <div><span className="muted">총 금액</span><b className="num">{won(res.total!)}</b></div>
         </div>

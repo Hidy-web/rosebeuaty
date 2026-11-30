@@ -2,9 +2,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { sb } from "@/lib/supabase";
 import { STATUS_LABEL, type Booking } from "@/lib/types";
-import { DOW, addDays, dLabel, hm, parseD, seoulNow, won } from "@/lib/time";
+import { DOW, addDays, dLabel, hm, parseD, seoulNow, tenMinTimes, won } from "@/lib/time";
 import type { TabProps } from "./AdminApp";
 import AddSchedule from "./AddSchedule";
+import BlockGrid from "./BlockGrid";
 
 type Filter = Booking["status"] | "all";
 
@@ -15,6 +16,8 @@ export default function BookingsTab({ data, reload, toast, onPending }: TabProps
   const [filter, setFilter] = useState<Filter>("pending");
   const [day, setDay] = useState(today);
   const [adding, setAdding] = useState(false);
+  const [blocking, setBlocking] = useState(false);
+  const [timeId, setTimeId] = useState<string | null>(null);
   const [delId, setDelId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -56,7 +59,7 @@ export default function BookingsTab({ data, reload, toast, onPending }: TabProps
   async function removeBlock(b: Booking) {
     const { error } = await sb().from("bookings").delete().eq("id", b.id);
     if (error) return toast("지우지 못했어요. 다시 시도해 주세요");
-    toast("개인 일정을 지웠어요. 그 시간이 다시 열려요");
+    toast("막은 시간을 지웠어요. 그 시간이 다시 열려요");
     load();
   }
 
@@ -86,8 +89,8 @@ export default function BookingsTab({ data, reload, toast, onPending }: TabProps
   const F: [Filter, string][] = [["pending", "입금 대기"], ["confirmed", "확정"], ["done", "완료"], ["canceled", "취소"], ["all", "전체"]];
   const itemsText = (b: Booking) => b.items.map((i) => i.name + (i.n > 1 ? ` ×${i.n}` : "")).join(", ");
 
-  const nRows = (st.close_min - st.open_min) / 30;
-  const bufRows = Math.round(st.buffer_min / 30);
+  // 출장 일정 표는 10분이 한 칸이에요.
+  const nRows = (st.close_min - st.open_min) / 10;
   const dayB = active.filter((b) => b.date === day);
   const closed = st.closed_dates.includes(day);
 
@@ -135,11 +138,16 @@ export default function BookingsTab({ data, reload, toast, onPending }: TabProps
                   <div className="who">
                     <div className="n">
                       {b.name}{" "}
-                      {isBlock(b) ? <span className="pill st-block">개인 일정</span> : <span className={`pill st-${b.status}`}>{STATUS_LABEL[b.status]}</span>}
+                      {isBlock(b) ? <span className="pill st-block">막은 시간</span> : <span className={`pill st-${b.status}`}>{STATUS_LABEL[b.status]}</span>}
+                      {!isBlock(b) && b.time_fixed === false && b.status !== "canceled" && <span className="pill st-tbd">시간 조율 필요</span>}
                       {b.kind === "manual" && <span className="pill st-manual">직접 등록</span>}
                     </div>
                     {!isBlock(b) && <div className="s">{itemsText(b)}</div>}
                     {!isBlock(b) && <div className="where">{b.region_name.split(" (")[0]} · {b.address}{b.event_note && ` · 행사 ${b.event_note}`}</div>}
+                    {isBlock(b) && <div className="where num">{hm(b.start_min)}–{hm(b.start_min + b.duration_min)}</div>}
+                    {!isBlock(b) && b.time_fixed === false && b.status !== "canceled" && (
+                      <div className="where num">손님 희망: {hm(b.start_min)} 도착 · {hm(b.start_min + b.duration_min)} 출발 (대략). 전화로 맞춘 뒤 &lsquo;시간 정하기&rsquo;를 눌러 주세요.</div>
+                    )}
                     <div className="where num">
                       {b.phone && <a href={`tel:${b.phone}`} style={{ color: "inherit" }}>{b.phone}</a>}
                       {b.memo && !isBlock(b) && ` · “${b.memo}”`}
@@ -152,6 +160,12 @@ export default function BookingsTab({ data, reload, toast, onPending }: TabProps
                   </div>
                   <div className="code muted num" style={{ fontSize: ".8rem", textAlign: "right" }}>{b.code}</div>
                   <div className="acts">
+                    {!isBlock(b) && (b.status === "pending" || b.status === "confirmed") && (
+                      <>
+                        {b.phone && b.time_fixed === false && <a className="btn sm sage" href={`tel:${b.phone}`}>전화하기</a>}
+                        <button className="btn sm ghost" onClick={() => setTimeId(timeId === b.id ? null : b.id)}>시간 정하기</button>
+                      </>
+                    )}
                     {isBlock(b) && (
                       <button className="btn sm danger" onClick={() => removeBlock(b)}>지우기 (시간 다시 열기)</button>
                     )}
@@ -183,6 +197,9 @@ export default function BookingsTab({ data, reload, toast, onPending }: TabProps
                       </>
                     )}
                   </div>
+                  {timeId === b.id && (
+                    <TimeEdit b={b} rows={rows} toast={toast} onClose={() => setTimeId(null)} onSaved={() => { setTimeId(null); load(); }} />
+                  )}
                 </div>
               );
             })}
@@ -203,30 +220,34 @@ export default function BookingsTab({ data, reload, toast, onPending }: TabProps
           <div className="timeline">
             <div className="tl-hours">
               {Array.from({ length: nRows }, (_, i) => {
-                const t = st.open_min + i * 30;
+                const t = st.open_min + i * 10;
                 return <div key={t} className="num">{t % 60 === 0 ? hm(t) : ""}</div>;
               })}
             </div>
-            <div className="tl-body" style={{ gridTemplateRows: `repeat(${nRows},28px)` }}>
+            <div className="tl-body" style={{ gridTemplateRows: `repeat(${nRows},10px)` }}>
               {dayB.map((b) => {
-                const r = Math.max(1, (b.start_min - st.open_min) / 30 + 1);
-                const span = Math.max(1, b.duration_min / 30);
-                const bs = Math.max(1, r - bufRows);
-                return [
-                  r - bs > 0 && (
-                    <div key={b.id + "-buf"} className="tl-buf" style={{ gridRow: `${bs} / span ${r - bs}` }}>이동</div>
-                  ),
+                const r = Math.max(1, Math.floor((b.start_min - st.open_min) / 10) + 1);
+                const span = Math.max(1, Math.ceil(b.duration_min / 10));
+                return (
                   <div key={b.id} className={`tl-ev ${isBlock(b) ? "block" : b.status}`} style={{ gridRow: `${r} / span ${span}`, gridColumn: 1 }}>
                     <b className="num">{hm(b.start_min)}–{hm(b.start_min + b.duration_min)}</b> {b.name}
-                    {!isBlock(b) && <>{span > 1 ? <br /> : " · "}{itemsText(b)}</>}
-                    {span > 2 && (<><br />{b.address}</>)}
-                  </div>,
-                ];
+                    {!isBlock(b) && b.time_fixed === false && " (대략)"}
+                    {!isBlock(b) && <>{span > 3 ? <br /> : " · "}{itemsText(b)}</>}
+                    {span > 6 && (<><br />{b.address}</>)}
+                  </div>
+                );
               })}
             </div>
           </div>
-          <p className="note">점선 칸은 예약 사이에 비워 두는 이동 시간({st.buffer_min}분)이에요.</p>
-          <div><button className="btn sm ghost" onClick={toggleClosed}>{closed ? "휴무 해제" : "이 날 휴무로 지정"}</button></div>
+          <p className="note">회색 칸은 막은 시간이에요. 이동 시간과 시술 시간은 &lsquo;시간 막기&rsquo;로 10분 단위로 막아 주세요.</p>
+          <div className="row-actions">
+            <button className="btn sm" onClick={() => setBlocking(!blocking)}>시간 막기 (10분 단위)</button>
+            <button className="btn sm ghost" onClick={toggleClosed}>{closed ? "휴무 해제" : "이 날 휴무로 지정"}</button>
+          </div>
+          {blocking && (
+            <BlockGrid key={day} data={data} day={day} rows={rows} toast={toast}
+              onClose={() => setBlocking(false)} onSaved={() => { setBlocking(false); load(); }} />
+          )}
         </section>
       </div>
     </>
@@ -247,4 +268,40 @@ function ReviewLinkButton({ b, toast }: { b: Booking; toast: (m: string) => void
     }
   }
   return <button className="btn sm ghost" onClick={copy}>리뷰 링크 복사</button>;
+}
+
+/** 전화로 맞춘 실제 방문 시간을 10분 단위로 저장해요. 저장하면 '시간 조율 필요' 표시가 사라져요. */
+function TimeEdit({ b, rows, toast, onClose, onSaved }: { b: Booking; rows: Booking[]; toast: (m: string) => void; onClose: () => void; onSaved: () => void }) {
+  const [start, setStart] = useState(Math.round(b.start_min / 10) * 10);
+  const [end, setEnd] = useState(Math.round((b.start_min + b.duration_min) / 10) * 10);
+  const [saving, setSaving] = useState(false);
+  const times = tenMinTimes(240, 1320); // 04:00 ~ 22:00
+  const clash = rows.filter((x) => x.id !== b.id && x.date === b.date && x.status !== "canceled" && x.status !== "done" && start < x.start_min + x.duration_min && end > x.start_min);
+
+  async function save() {
+    if (end <= start) return toast("끝나는 시간이 시작보다 늦어야 해요");
+    setSaving(true);
+    const { error } = await sb().from("bookings").update({ start_min: start, duration_min: end - start, time_fixed: true }).eq("id", b.id);
+    setSaving(false);
+    if (error) return toast(/time_fixed/.test(error.message) ? "데이터베이스 업데이트가 필요해요. 안내받은 SQL을 먼저 실행해 주세요" : "저장하지 못했어요. 다시 시도해 주세요");
+    toast("방문 시간을 저장했어요");
+    onSaved();
+  }
+
+  return (
+    <div className="time-edit">
+      <div className="bg-range">
+        <select aria-label="도착 시간" value={start} onChange={(e) => setStart(Number(e.target.value))}>{times.map((t) => <option key={t} value={t}>{hm(t)}</option>)}</select>
+        <span>도착 ~</span>
+        <select aria-label="끝나는 시간" value={end} onChange={(e) => setEnd(Number(e.target.value))}>{times.map((t) => <option key={t} value={t}>{hm(t)}</option>)}</select>
+        <span>마무리</span>
+      </div>
+      {clash.length > 0 && <p className="err" style={{ margin: 0 }}>겹치는 일정: {clash.map((x) => `${hm(x.start_min)} ${x.name}`).join(", ")}. 그래도 저장할 수 있어요.</p>}
+      <p className="note" style={{ margin: 0 }}>저장한 시간만 손님 화면에서 막혀요. 앞뒤 이동 시간은 오른쪽 &lsquo;시간 막기&rsquo;로 따로 막아 주세요.</p>
+      <div className="row-actions">
+        <button className="btn sm" disabled={saving} onClick={save}>{saving ? "저장 중…" : "시간 저장"}</button>
+        <button className="btn sm ghost" onClick={onClose}>닫기</button>
+      </div>
+    </div>
+  );
 }

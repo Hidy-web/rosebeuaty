@@ -338,3 +338,33 @@ input,select,textarea{font-size:16px}
   .bk .acts{grid-column:1 / -1}
 }
 .review-notice{white-space:pre-line}
+
+/* 손님: 그날 예약 가능한 시간대 */
+.free-spans{display:grid;gap:6px;font-size:.85rem;margin-bottom:12px}
+.free-spans>div{display:flex;flex-wrap:wrap;gap:6px}
+.free-spans .pill{background:var(--sage-soft);color:var(--ink)}
+.field small.muted{display:block;margin-top:4px;font-size:.78rem}
+.pill.st-tbd{background:var(--amber-soft);color:var(--amber);margin-left:4px}
+
+/* 관리자: 10분 단위 시간 막기 */
+.bg-quick{display:grid;gap:6px}
+.bg-quick-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;font-size:.85rem}
+.bg-quick-btns{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+.bg-range{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:.85rem}
+.bg-range select{width:auto;min-width:88px}
+.bg-legend{display:flex;flex-wrap:wrap;gap:12px;font-size:.75rem;color:var(--muted)}
+.bg-legend span{display:inline-flex;align-items:center;gap:4px}
+.bg-legend .bg-cell{display:inline-block;width:14px;height:14px;padding:0}
+.bg-grid{display:grid;gap:4px}
+.bg-row{display:grid;grid-template-columns:36px repeat(6,minmax(0,1fr));gap:3px;align-items:center}
+.bg-hour{font-size:.75rem;color:var(--muted)}
+.bg-cell{border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:7px 0;font-size:.7rem;color:var(--muted);min-width:0}
+.bg-cell.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.bg-cell.cust{background:var(--sage-soft);border-color:var(--sage);color:var(--ink);cursor:not-allowed}
+.bg-cell.changed{outline:2px solid var(--accent);outline-offset:-2px}
+.time-edit{grid-column:1/-1;display:grid;gap:8px;padding:10px;border:1px solid var(--accent);border-radius:10px;background:var(--bg);margin-top:6px}
+.tl-hours div{height:10px}
+.tl-hours div:empty{height:10px}
+.tl-hours div{transform:translateY(-6px);overflow:visible;line-height:10px}
+.tl-body{background:repeating-linear-gradient(to bottom,var(--line) 0 1px,transparent 1px 60px)}
+.tl-ev{font-size:.72rem;padding:2px 6px;line-height:1.25}

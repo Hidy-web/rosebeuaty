@@ -18,6 +18,8 @@ type Row = {
   event_note: string;
   date: string;
   start_min: number;
+  duration_min: number;
+  time_fixed?: boolean;
   total: number;
   travel_fee: number | null;
   deposit: number;
@@ -51,7 +53,9 @@ export async function POST(req: Request) {
   const menu = b.items.map((i) => i.name + (i.n > 1 ? ` ×${i.n}` : "")).join(", ");
   const lines = [
     `[새 예약] ${b.code}`,
-    `${dLabel(b.date)} ${hm(b.start_min)}`,
+    b.time_fixed === false
+      ? `${dLabel(b.date)} ${hm(b.start_min)} 도착 희망 · ${hm(b.start_min + b.duration_min)} 출발 (대략, 전화로 시간 조율 필요)`
+      : `${dLabel(b.date)} ${hm(b.start_min)}`,
     `${b.name} ${b.phone}`,
     menu,
     b.address,

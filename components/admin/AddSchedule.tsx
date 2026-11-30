@@ -6,7 +6,7 @@ import type { ShopData } from "../useShopData";
 import { dLabel, hm, won } from "@/lib/time";
 import { price } from "@/lib/pricing";
 
-const TIMES = Array.from({ length: 37 }, (_, i) => 240 + i * 30); // 04:00 ~ 22:00
+const TIMES = Array.from({ length: 109 }, (_, i) => 240 + i * 10); // 04:00 ~ 22:00, 10분 단위
 
 /** 전화·카톡으로 받은 예약이나 개인 일정을 관리자가 직접 넣어요. 넣은 시간은 손님 화면에서 막혀요. */
 export default function AddSchedule({ data, day, rows, onClose, onSaved, toast }: {
@@ -29,7 +29,7 @@ export default function AddSchedule({ data, day, rows, onClose, onSaved, toast }
   const subtotal = items.reduce((a, i) => a + i.svc.price * i.n, 0);
   const people = items.reduce((a, i) => a + i.n, 0);
   const autoDur = Math.max(30, items.reduce((a, i) => a + i.svc.duration_min * i.n, 0));
-  const dur = kind === "block" ? Math.max(30, blockEnd - start) : durOverride ?? autoDur;
+  const dur = kind === "block" ? Math.max(10, blockEnd - start) : durOverride ?? autoDur;
   const pr = price(st, { subtotal, people, travelFee: 0, date, start });
   const total = totalOverride.trim() ? Math.max(0, Math.round(Number(totalOverride) || 0)) : pr.total;
   const deposit = depositOverride.trim() ? Math.max(0, Math.round(Number(depositOverride) || 0)) : Math.min(pr.deposit, total);
@@ -126,7 +126,7 @@ export default function AddSchedule({ data, day, rows, onClose, onSaved, toast }
         </>
       )}
 
-      <p className="note num">{dLabel(date)} {hm(start)}–{hm(start + dur)} · 앞뒤 이동 시간({st.buffer_min}분)까지 손님 화면에서 막혀요.</p>
+      <p className="note num">{dLabel(date)} {hm(start)}–{hm(start + dur)} 이 손님 화면에서 막혀요. 앞뒤 이동 시간은 &lsquo;시간 막기&rsquo;로 따로 막아 주세요.</p>
       {clash.length > 0 && (
         <p className="err" style={{ margin: 0 }}>이 시간에 이미 일정이 있어요: {clash.map((b) => `${hm(b.start_min)} ${b.name}`).join(", ")}. 그래도 저장할 수 있어요.</p>
       )}

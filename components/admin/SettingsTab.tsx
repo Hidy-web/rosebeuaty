@@ -101,9 +101,8 @@ export default function SettingsTab({ data, reload, toast }: TabProps) {
           <select id="s-open" value={s.open_min} onChange={(e) => set("open_min", Number(e.target.value))}>{HOURS.map((m) => <option key={m} value={m}>{hm(m)}</option>)}</select></div>
         <div className="field"><label htmlFor="s-close">시술이 끝나야 하는 시간</label>
           <select id="s-close" value={s.close_min} onChange={(e) => set("close_min", Number(e.target.value))}>{HOURS.map((m) => <option key={m} value={m}>{hm(m)}</option>)}</select></div>
-        <div className="field"><label htmlFor="s-buf">예약 사이 이동 시간</label>
-          <select id="s-buf" value={s.buffer_min} onChange={(e) => set("buffer_min", Number(e.target.value))}>{[0, 30, 60, 90, 120].map((m) => <option key={m} value={m}>{m}분</option>)}</select></div>
       </div>
+      <p className="note">예약 사이 이동 시간은 자동으로 더하지 않아요. &lsquo;예약·일정&rsquo; 탭의 &lsquo;시간 막기&rsquo;에서 10분 단위로 직접 막아 주세요.</p>
       <h3>출장 지역</h3>
       <p className="note">출장비를 비우면 손님 화면에 &ldquo;상담 후 안내&rdquo;로 보여요.</p>
       {s.regions.map((r, i) => (
