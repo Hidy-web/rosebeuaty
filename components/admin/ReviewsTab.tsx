@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { sb, reviewPhotoUrl } from "@/lib/supabase";
 import type { Review } from "@/lib/types";
 import type { TabProps } from "./AdminApp";
@@ -43,6 +43,7 @@ export default function ReviewsTab({ data, reload, toast }: TabProps) {
         <h2>리뷰 관리</h2>
         <span className="muted num">전체 {reviews.length}개 · 숨김 {reviews.filter((r) => r.hidden && !r.pending).length}개{pendingCount > 0 && <> · <b>승인 대기 {pendingCount}개</b></>}</span>
       </div>
+      <NoticeBox initial={data.settings.review_notice ?? ""} reload={reload} toast={toast} />
       <p className="note">숨긴 리뷰는 손님 화면에 보이지 않고 평점 계산에서도 빠져요. 답글을 달면 리뷰 아래에 &ldquo;사장님 답글&rdquo;로 보여요. 사진이 있는 리뷰는 <b>승인</b>을 눌러야 손님 화면에 보여요. 사진 오른쪽 위 ×로 사진만 지울 수 있어요.</p>
       <div>
         {reviews.length === 0 && <div className="empty">아직 리뷰가 없어요.</div>}
@@ -101,5 +102,37 @@ export default function ReviewsTab({ data, reload, toast }: TabProps) {
         ))}
       </div>
     </section>
+  );
+}
+
+/** 손님 리뷰 탭 맨 위에 보이는 안내 문구. 비우면 나오지 않아요. */
+function NoticeBox({ initial, reload, toast }: { initial: string; reload: () => Promise<void>; toast: (m: string) => void }) {
+  const [v, setV] = useState(initial);
+  const [saving, setSaving] = useState(false);
+  const ref = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = el.scrollHeight + 2 + "px";
+  }, [v]);
+  async function save() {
+    setSaving(true);
+    const { error } = await sb().from("settings").update({ review_notice: v.trim() }).eq("id", 1);
+    setSaving(false);
+    if (error) return toast(/review_notice/.test(error.message) ? "데이터베이스 업데이트가 필요해요. 안내받은 SQL을 먼저 실행해 주세요" : "저장하지 못했어요. 다시 시도해 주세요");
+    toast(v.trim() ? "리뷰 안내 문구를 저장했어요" : "안내 문구를 지웠어요. 손님 화면에 나오지 않아요");
+    reload();
+  }
+  return (
+    <div className="qa">
+      <div className="field">
+        <label htmlFor="rv-notice">손님 리뷰 화면 안내 문구</label>
+        <textarea ref={ref} id="rv-notice" rows={2} value={v} maxLength={300} style={{ resize: "none", overflow: "hidden" }}
+          placeholder="예: 소중한 후기는 큰 힘이 돼요. 사진 후기를 남겨 주시면 더 감사해요!" onChange={(e) => setV(e.target.value)} />
+      </div>
+      <p className="note" style={{ margin: 0 }}>손님 리뷰 탭 맨 위에 보여요. 비우고 저장하면 나오지 않아요.</p>
+      <div><button className="btn sm" disabled={saving || v === initial} onClick={save}>{saving ? "저장 중…" : "저장"}</button></div>
+    </div>
   );
 }

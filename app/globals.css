@@ -337,3 +337,4 @@ input,select,textarea{font-size:16px}
   .bk .who{grid-row:2;grid-column:1 / -1}
   .bk .acts{grid-column:1 / -1}
 }
+.review-notice{white-space:pre-line}

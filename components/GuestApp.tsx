@@ -175,7 +175,7 @@ export default function GuestApp() {
             </div>
           )}
 
-          {tab === "reviews" && <ReviewsTab reviews={visibleReviews} avg={avg} onPosted={reload} toast={toast.show} token={reviewToken}
+          {tab === "reviews" && <ReviewsTab notice={st.review_notice ?? ""} reviews={visibleReviews} avg={avg} onPosted={reload} toast={toast.show} token={reviewToken}
             onTokenUsed={() => { setReviewToken(""); window.history.replaceState(null, "", window.location.pathname); }} />}
           {tab === "lookup" && <LookupTab initialCode={lookupCode} />}
         </div>
@@ -190,7 +190,8 @@ export default function GuestApp() {
 }
 
 
-function ReviewsTab({ reviews, avg, onPosted, toast, token, onTokenUsed }: {
+function ReviewsTab({ notice, reviews, avg, onPosted, toast, token, onTokenUsed }: {
+  notice: string;
   reviews: import("@/lib/types").Review[]; avg: number; onPosted: () => void; toast: (m: string) => void; token: string; onTokenUsed: () => void;
 }) {
   const [rating, setRating] = useState(5);
@@ -282,6 +283,7 @@ function ReviewsTab({ reviews, avg, onPosted, toast, token, onTokenUsed }: {
 
   return (
     <div className="section">
+      {notice.trim() && <p className="callout review-notice" style={{ margin: 0 }}>{notice.trim()}</p>}
       {reviews.length > 0 && (
         <div className="rating-sum">
           <div className="big num">{avg.toFixed(1)}</div>

@@ -29,6 +29,8 @@ export type Settings = {
   kakaopay_url?: string;
   /** 손님 첫 화면 자주 묻는 질문 [{q, a}] */
   faq?: { q: string; a: string }[];
+  /** 손님 리뷰 탭 위에 보이는 안내 문구 (관리자 리뷰 탭에서 작성) */
+  review_notice?: string | null;
   open_min: number;
   close_min: number;
   buffer_min: number;
