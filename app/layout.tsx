@@ -1,9 +1,37 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import { BRAND, SEO_DESCRIPTION, SEO_KEYWORDS, SEO_TITLE, SITE_URL } from "@/lib/seo";
+
+// 구글·네이버 '사이트 소유 확인' 코드. Vercel 환경변수에 넣으면 이 자리에 들어가요.
+// <meta ... content="코드"> 를 통째로 붙여 넣어도 content 값만 골라 써요.
+function verifyCode(v?: string) {
+  const t = (v ?? "").trim();
+  return t.match(/content=["']([^"']+)["']/)?.[1] ?? t;
+}
+const googleCode = verifyCode(process.env.GOOGLE_SITE_VERIFICATION);
+const naverCode = verifyCode(process.env.NAVER_SITE_VERIFICATION);
 
 export const metadata: Metadata = {
-  title: "로즈 출장 헤어·메이크업 예약",
-  description: "혼주 메이크업, 하객·상견례·촬영 등 행사 출장 헤어메이크업. 원하는 날짜와 시간에 바로 예약하세요.",
+  metadataBase: new URL(SITE_URL),
+  title: SEO_TITLE,
+  description: SEO_DESCRIPTION,
+  keywords: SEO_KEYWORDS,
+  applicationName: BRAND,
+  openGraph: {
+    type: "website",
+    locale: "ko_KR",
+    siteName: BRAND,
+    title: SEO_TITLE,
+    description: SEO_DESCRIPTION,
+    url: "/",
+    images: [{ url: "/og.png", width: 1200, height: 630, alt: `${BRAND} · 혼주 메이크업` }],
+  },
+  twitter: { card: "summary_large_image", title: SEO_TITLE, description: SEO_DESCRIPTION, images: ["/og.png"] },
+  verification: {
+    ...(googleCode ? { google: googleCode } : {}),
+    ...(naverCode ? { other: { "naver-site-verification": naverCode } } : {}),
+  },
+  formatDetection: { telephone: false },
   appleWebApp: { capable: true, title: "로즈 예약", statusBarStyle: "default" },
   icons: { icon: "/icon.svg", apple: "/icon-192.png" },
 };
