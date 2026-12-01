@@ -264,8 +264,7 @@ begin
 
   if p_date < now_seoul::date or p_date > now_seoul::date + 180 then raise exception 'invalid_date'; end if;
   if p_date = any (s.closed_dates) then raise exception 'closed_day'; end if;
-  if p_start is null or p_leave is null or p_start % 5 <> 0 or p_leave % 5 <> 0
-     or p_start < s.open_min or p_leave > s.close_min or p_leave - p_start < 30 then
+  if p_start is null or p_leave is null or p_start < s.open_min or p_leave > s.close_min or p_leave - p_start < 30 then
     raise exception 'invalid_time';
   end if;
   if p_date = now_seoul::date and p_start <= extract(hour from now_seoul) * 60 + extract(minute from now_seoul) + 120 then
@@ -273,16 +272,7 @@ begin
   end if;
   dur := p_leave - p_start;
 
-  -- 같은 날짜 예약이 동시에 들어와도 겹치지 않도록 잠금
-  perform pg_advisory_xact_lock(hashtext('booking-' || p_date::text));
-  if exists (
-    select 1 from bookings b
-    where b.date = p_date and b.status in ('pending','confirmed')
-      and p_start < b.start_min + b.duration_min
-      and p_leave > b.start_min
-  ) then
-    raise exception 'slot_taken';
-  end if;
+  -- 같은 시간에 다른 예약이 있어도 받아요. 관리자가 일정을 보고 아티스트에게 나눠요.
 
   -- 금액 계산 (lib/pricing.ts 와 같은 규칙)
   select coalesce(max((t->>'fee')::int), 0) into early

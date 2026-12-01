@@ -92,6 +92,16 @@ export default function BookingsTab({ data, reload, toast, onPending }: TabProps
   // 출장 일정 표는 10분이 한 칸이에요.
   const nRows = (st.close_min - st.open_min) / 10;
   const dayB = active.filter((b) => b.date === day);
+  // 시간이 겹치는 일정은 옆 칸에 나란히 보여 줘요 (아티스트에게 나눌 때 한눈에 보이게)
+  const lane = new Map<string, number>();
+  const laneEnds: number[] = [];
+  [...dayB].sort((a, b) => a.start_min - b.start_min).forEach((b) => {
+    let i = laneEnds.findIndex((e) => e <= b.start_min);
+    if (i < 0) i = laneEnds.push(0) - 1;
+    laneEnds[i] = b.start_min + b.duration_min;
+    lane.set(b.id, i + 1);
+  });
+  const nLanes = Math.max(1, laneEnds.length);
   const closed = st.closed_dates.includes(day);
 
   return (
@@ -224,12 +234,12 @@ export default function BookingsTab({ data, reload, toast, onPending }: TabProps
                 return <div key={t} className="num">{t % 60 === 0 ? hm(t) : ""}</div>;
               })}
             </div>
-            <div className="tl-body" style={{ gridTemplateRows: `repeat(${nRows},10px)` }}>
+            <div className="tl-body" style={{ gridTemplateRows: `repeat(${nRows},10px)`, gridTemplateColumns: `repeat(${nLanes},minmax(0,1fr))` }}>
               {dayB.map((b) => {
                 const r = Math.max(1, Math.floor((b.start_min - st.open_min) / 10) + 1);
                 const span = Math.max(1, Math.ceil(b.duration_min / 10));
                 return (
-                  <div key={b.id} className={`tl-ev ${isBlock(b) ? "block" : b.status}`} style={{ gridRow: `${r} / span ${span}`, gridColumn: 1 }}>
+                  <div key={b.id} className={`tl-ev ${isBlock(b) ? "block" : b.status}`} style={{ gridRow: `${r} / span ${span}`, gridColumn: lane.get(b.id) ?? 1 }}>
                     <b className="num">{hm(b.start_min)}–{hm(b.start_min + b.duration_min)}</b> {b.name}
                     {!isBlock(b) && b.time_fixed === false && " (대략)"}
                     {!isBlock(b) && <>{span > 3 ? <br /> : " · "}{itemsText(b)}</>}
@@ -239,7 +249,7 @@ export default function BookingsTab({ data, reload, toast, onPending }: TabProps
               })}
             </div>
           </div>
-          <p className="note">회색 칸은 막은 시간이에요. 이동 시간과 시술 시간은 &lsquo;시간 막기&rsquo;로 10분 단위로 막아 주세요.</p>
+          <p className="note">회색 칸은 막은 시간이에요. 같은 시간에 예약이 여러 건이면 옆으로 나란히 보여요. 손님은 막은 시간과 겹쳐도 예약할 수 있으니, 겹치는 예약은 다른 아티스트에게 나눠 주세요.</p>
           <div className="row-actions">
             <button className="btn sm" onClick={() => setBlocking(!blocking)}>시간 막기 (10분 단위)</button>
             <button className="btn sm ghost" onClick={toggleClosed}>{closed ? "휴무 해제" : "이 날 휴무로 지정"}</button>
@@ -297,7 +307,7 @@ function TimeEdit({ b, rows, toast, onClose, onSaved }: { b: Booking; rows: Book
         <span>마무리</span>
       </div>
       {clash.length > 0 && <p className="err" style={{ margin: 0 }}>겹치는 일정: {clash.map((x) => `${hm(x.start_min)} ${x.name}`).join(", ")}. 그래도 저장할 수 있어요.</p>}
-      <p className="note" style={{ margin: 0 }}>저장한 시간만 손님 화면에서 막혀요. 앞뒤 이동 시간은 오른쪽 &lsquo;시간 막기&rsquo;로 따로 막아 주세요.</p>
+      <p className="note" style={{ margin: 0 }}>저장한 시간이 일정표에 표시돼요. 앞뒤 이동 시간은 오른쪽 &lsquo;시간 막기&rsquo;로 따로 표시해 주세요.</p>
       <div className="row-actions">
         <button className="btn sm" disabled={saving} onClick={save}>{saving ? "저장 중…" : "시간 저장"}</button>
         <button className="btn sm ghost" onClick={onClose}>닫기</button>

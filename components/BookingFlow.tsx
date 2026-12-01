@@ -1,14 +1,13 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { bookingErrorText, sb } from "@/lib/supabase";
-import { DOW, addDays, dLabel, dow, freeSpans, hm, seoulNow, stepTimes, won, type Span } from "@/lib/time";
+import { DOW, addDays, dLabel, dow, hm, seoulNow, won } from "@/lib/time";
 import type { ShopData } from "./useShopData";
 import { ConsentSummary } from "./PrivacyPolicy";
 import ExtraNotice from "./ExtraNotice";
 import { copyText, kakaoEnabled, shareKakao, shareNative } from "@/lib/share";
 import { DEFAULT_REFUND_POLICY, lines, price } from "@/lib/pricing";
 
-type Busy = { date: string; start_min: number; end_min: number };
 type Made = {
   code: string;
   items: { name: string; price: number; n: number }[];
@@ -21,7 +20,6 @@ type Made = {
 
 const MAX_DAYS = 180; // 예약 받는 기간 (데이터베이스 함수와 같아요)
 const MONTHS = 6;
-const GUEST_STEP = 15; // 손님이 고르는 시간 간격(분). 관리자 시간 막기는 10분 단위예요.
 
 type PostcodeData = { zonecode: string; roadAddress: string; jibunAddress: string; buildingName: string; apartment: string; sido: string };
 declare global {
@@ -64,7 +62,6 @@ export default function BookingFlow({ data, onExit, toast }: { data: ShopData; o
   const [start, setStart] = useState<number | null>(null);
   /** 손님이 집에서 나가야 하는 시간 */
   const [leave, setLeave] = useState<number | null>(null);
-  const [busy, setBusy] = useState<Busy[] | null>(null);
   const [form, setForm] = useState({ name: "", phone: "", region: st.regions[0]?.id ?? "", zip: "", base: "", detail: "", event: "", memo: "" });
   const [finder, setFinder] = useState<"closed" | "loading" | "open" | "failed">("closed");
   const finderEl = useRef<HTMLDivElement>(null);
@@ -102,41 +99,19 @@ export default function BookingFlow({ data, onExit, toast }: { data: ShopData; o
   const refundLines = lines(st.refund_policy ?? DEFAULT_REFUND_POLICY);
   const itemsText = items.map((i) => i.svc.name + (i.n > 1 ? ` ×${i.n}` : "")).join(", ");
 
-  async function loadBusy() {
-    setBusy(null);
-    const { data: rows, error } = await sb().rpc("busy_slots", { d_from: now.date, d_to: lastDay });
-    if (error) {
-      toast("예약 가능한 시간을 불러오지 못했어요. 잠시 후 다시 시도해 주세요");
-      setBusy([]);
-      return;
-    }
-    setBusy((rows ?? []) as Busy[]);
-  }
-  useEffect(() => {
-    if (step === 2) loadBusy();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [step]);
-
-  // 그날 손님이 고를 수 있는 빈 시간대 (이미 받은 예약과 관리자가 막은 시간을 뺀 나머지)
-  // 이동 시간은 관리자가 '예약·일정' 탭에서 10분 단위로 직접 막아요.
-  const spansFor = useMemo(
-    () => (ds: string): Span[] => {
-      const b = (busy ?? []).filter((x) => x.date === ds).map((x) => [x.start_min, x.end_min] as Span);
-      const from = ds === now.date ? Math.max(st.open_min, Math.ceil((now.minutes + 121) / GUEST_STEP) * GUEST_STEP) : st.open_min;
-      return freeSpans(b, from, st.close_min, 30);
-    },
-    [busy, st, now.date, now.minutes]
-  );
-  const spans = date ? spansFor(date) : [];
-  const times = stepTimes(st.open_min, st.close_min, GUEST_STEP);
-  // 방문 희망 시간이 들어 있는 빈 시간대 (도착 후 30분 이상 머물 수 있어야 해요)
-  const startSpan = start === null ? null : spans.find(([a, e]) => start >= a && start <= e - 30) ?? null;
-  // 나가는 시간이 들어 있는 빈 시간대
-  const leaveSpan = leave === null ? null : spans.find(([a, e]) => leave >= a + 30 && leave <= e) ?? null;
-  // 도착 시간: 나가는 시간보다 30분 이상 먼저, 나가는 시간과 같은 빈 시간대 안
-  const startOk = (t: number) => (leaveSpan ? t >= leaveSpan[0] && t <= leave! - 30 : spans.some(([a, e]) => t >= a && t <= e - 30));
-  // 나가는 시간: 도착 시간보다 30분 이상 뒤, 도착 시간과 같은 빈 시간대 안
-  const leaveOk = (t: number) => (startSpan ? t >= start! + 30 && t <= startSpan[1] : spans.some(([a, e]) => t >= a + 30 && t <= e));
+  // 손님이 직접 적은 시간 검사. 같은 시간에 다른 예약이 있어도 받아요 (관리자가 아티스트에게 나눠요).
+  const earliestToday = now.minutes + 121;
+  const startErr =
+    start === null ? "" :
+    start < st.open_min || start > st.close_min - 30 ? `방문 시간은 ${hm(st.open_min)}부터 ${hm(st.close_min - 30)} 사이로 적어 주세요.` :
+    date === now.date && start < earliestToday ? `오늘 예약은 지금부터 2시간 뒤(${hm(Math.min(earliestToday, 1439))})부터 가능해요.` : "";
+  const leaveErr =
+    leave === null || start === null ? "" :
+    leave < start + 30 ? "나가시는 시간은 방문 시간보다 30분 이상 뒤로 적어 주세요." :
+    leave > st.close_min ? `나가시는 시간은 ${hm(st.close_min)}까지로 적어 주세요.` : "";
+  const timeOk = start !== null && leave !== null && !startErr && !leaveErr;
+  const toMin = (v: string) => (/^\d{2}:\d{2}/.test(v) ? Number(v.slice(0, 2)) * 60 + Number(v.slice(3, 5)) : null);
+  const toVal = (m: number | null) => (m === null ? "" : `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`);
 
   function setN(id: string, d: number) {
     setCart((c) => ({ ...c, [id]: Math.max(0, Math.min(10, (c[id] ?? 0) + d)) }));
@@ -289,7 +264,7 @@ export default function BookingFlow({ data, onExit, toast }: { data: ShopData; o
     setStep(n);
     window.scrollTo(0, 0);
   };
-  const labels = ["메뉴·인원", "날짜·대략 시간", "방문 정보", "입금 안내"];
+  const labels = ["메뉴·인원", "날짜·시간", "방문 정보", "입금 안내"];
 
   const Summary = ({ withTime }: { withTime: boolean }) => (
     <div className="card summary">
@@ -367,11 +342,9 @@ export default function BookingFlow({ data, onExit, toast }: { data: ShopData; o
 
       {step === 2 && (
         <>
-          <h2>행사 날짜와 대략적인 시간을 알려 주세요</h2>
+          <h2>행사 날짜와 시간을 알려 주세요</h2>
           <p className="muted">{itemsText}</p>
-          {busy === null ? (
-            <div className="center-msg" style={{ margin: "24px auto" }}><div className="spinner" /></div>
-          ) : (
+          {(
             <>
               <div className="months" role="tablist" aria-label="월 선택">
                 {months.map((k) => {
@@ -392,7 +365,7 @@ export default function BookingFlow({ data, onExit, toast }: { data: ShopData; o
                   const ds = `${month}-${String(i + 1).padStart(2, "0")}`;
                   const past = ds < now.date || ds > lastDay;
                   const closed = st.closed_dates.includes(ds);
-                  const full = !past && !closed && spansFor(ds).length === 0;
+                  const full = !past && !closed && ds === now.date && earliestToday > st.close_min - 30;
                   const wd = dow(ds);
                   return (
                     <button key={ds} className={"day num" + (wd === 0 ? " sun" : wd === 6 ? " sat" : "") + (ds === now.date ? " today" : "")}
@@ -407,41 +380,21 @@ export default function BookingFlow({ data, onExit, toast }: { data: ShopData; o
               {date && (
                 <>
                   <h3>{dLabel(date)}</h3>
-                  <div className="free-spans">
-                    <span className="muted">이 날 예약 가능한 시간대</span>
-                    <div>{spans.map(([a, e]) => <span key={a} className="pill num">{hm(a)}–{hm(e)}</span>)}</div>
-                  </div>
                   <div className="settings">
                     <div className="field">
                       <label htmlFor="g-start">방문 희망 시간</label>
-                      <select id="g-start" value={start ?? ""} onChange={(e) => {
-                        const v = e.target.value === "" ? null : Number(e.target.value);
-                        setStart(v);
-                        if (v !== null && leave !== null && !(v <= leave - 30 && spans.some(([a, x]) => v >= a && leave <= x))) setLeave(null);
-                      }}>
-                        <option value="">시간 고르기</option>
-                        {times.filter((t) => t <= st.close_min - 30).map((t) => (
-                          <option key={t} value={t} disabled={!startOk(t)}>{hm(t)}{startOk(t) ? "" : " (마감)"}</option>
-                        ))}
-                      </select>
-                      <small className="muted">저희가 댁에 도착했으면 하는 시간이에요.</small>
+                      <input id="g-start" type="time" step={300} value={toVal(start)} aria-invalid={!!startErr}
+                        onChange={(e) => setStart(toMin(e.target.value))} />
+                      <small className={startErr ? "err" : "muted"}>{startErr || "저희가 댁에 도착했으면 하는 시간을 적어 주세요."}</small>
                     </div>
                     <div className="field">
                       <label htmlFor="g-leave">댁에서 나가시는 시간</label>
-                      <select id="g-leave" value={leave ?? ""} onChange={(e) => {
-                        const v = e.target.value === "" ? null : Number(e.target.value);
-                        setLeave(v);
-                        if (v !== null && start !== null && !(start <= v - 30 && spans.some(([a, x]) => start >= a && v <= x))) setStart(null);
-                      }}>
-                        <option value="">시간 고르기</option>
-                        {times.filter((t) => t >= st.open_min + 30 && (start === null || t >= start + 30)).map((t) => (
-                          <option key={t} value={t} disabled={!leaveOk(t)}>{hm(t)}{leaveOk(t) ? "" : " (마감)"}</option>
-                        ))}
-                      </select>
-                      <small className="muted">행사장으로 출발하시는 시간이에요. 이 시간 전까지 마무리해 드려요.</small>
+                      <input id="g-leave" type="time" step={300} value={toVal(leave)} aria-invalid={!!leaveErr}
+                        onChange={(e) => setLeave(toMin(e.target.value))} />
+                      <small className={leaveErr ? "err" : "muted"}>{leaveErr || "행사장으로 출발하시는 시간이에요. 이 시간 전까지 마무리해 드려요."}</small>
                     </div>
                   </div>
-                  {start !== null && leave !== null && (
+                  {timeOk && (
                     <p className="num"><b>{hm(start)}</b>쯤 찾아뵙고 <b>{hm(leave)}</b> 출발 전까지 마무리하는 것으로 신청돼요.{pr.early > 0 && <> 이른 시간 할증 {won(pr.early)}이 더해져요.</>}</p>
                   )}
                   {(st.early_fees ?? []).length > 0 && (
@@ -455,7 +408,7 @@ export default function BookingFlow({ data, onExit, toast }: { data: ShopData; o
               )}
             </>
           )}
-          <div><button className="btn" disabled={!date || start === null || leave === null} onClick={() => go(3)}>다음</button></div>
+          <div><button className="btn" disabled={!date || !timeOk} onClick={() => go(3)}>다음</button></div>
         </>
       )}
 
