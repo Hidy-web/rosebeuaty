@@ -307,7 +307,7 @@ function TimeEdit({ b, rows, toast, onClose, onSaved }: { b: Booking; rows: Book
         <span>마무리</span>
       </div>
       {clash.length > 0 && <p className="err" style={{ margin: 0 }}>겹치는 일정: {clash.map((x) => `${hm(x.start_min)} ${x.name}`).join(", ")}. 그래도 저장할 수 있어요.</p>}
-      <p className="note" style={{ margin: 0 }}>저장한 시간만 손님 화면에서 막혀요. 앞뒤 이동 시간은 오른쪽 &lsquo;시간 막기&rsquo;로 따로 막아 주세요.</p>
+      <p className="note" style={{ margin: 0 }}>저장한 시간이 일정표에 표시돼요. 앞뒤 이동 시간은 오른쪽 &lsquo;시간 막기&rsquo;로 따로 표시해 주세요.</p>
       <div className="row-actions">
         <button className="btn sm" disabled={saving} onClick={save}>{saving ? "저장 중…" : "시간 저장"}</button>
         <button className="btn sm ghost" onClick={onClose}>닫기</button>

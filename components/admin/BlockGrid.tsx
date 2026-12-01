@@ -9,7 +9,7 @@ const STEP = 10;
 
 /**
  * 하루를 10분 칸으로 보여 주고, 칸을 눌러 손님이 예약할 수 없게 막아요.
- * 예: 8시 예약이 9시에 끝나면 9:00~10:00(이동 시간)을 눌러 막아 두면 손님 화면에서 그 시간은 고를 수 없어요.
+ * 예: 8시 예약이 9시에 끝나면 9:00~10:00(이동 시간)을 눌러 막아 두면 일정표에서 그 시간이 비어 있지 않다는 게 보여요. (손님 예약은 막지 않아요)
  * 막은 시간은 '개인 일정(block)'으로 저장돼요.
  */
 export default function BlockGrid({ data, day, rows, onClose, onSaved, toast }: {
@@ -103,7 +103,7 @@ export default function BlockGrid({ data, day, rows, onClose, onSaved, toast }: 
         <button className="btn sm ghost" onClick={onClose}>닫기</button>
       </div>
       <p className="note" style={{ margin: 0 }}>
-        10분 칸을 눌러 막거나 풀 수 있어요. 막은 시간은 손님 화면에서 고를 수 없어요. 이동 시간과 시술 시간을 여기서 막아 주세요.
+        10분 칸을 눌러 막거나 풀 수 있어요. 막은 시간은 일정표에 회색으로 표시돼요. 손님 예약을 막지는 않으니, 겹쳐 들어온 예약은 다른 아티스트에게 나눠 주세요.
       </p>
 
       {customers.length > 0 && (

@@ -8,7 +8,7 @@ import { price } from "@/lib/pricing";
 
 const TIMES = Array.from({ length: 109 }, (_, i) => 240 + i * 10); // 04:00 ~ 22:00, 10분 단위
 
-/** 전화·카톡으로 받은 예약이나 개인 일정을 관리자가 직접 넣어요. 넣은 시간은 손님 화면에서 막혀요. */
+/** 전화·카톡으로 받은 예약이나 개인 일정을 관리자가 직접 넣어요. 넣은 시간은 일정표에 표시돼요 (손님 예약은 막지 않아요). */
 export default function AddSchedule({ data, day, rows, onClose, onSaved, toast }: {
   data: ShopData; day: string; rows: Booking[]; onClose: () => void; onSaved: () => void; toast: (m: string) => void;
 }) {
@@ -56,7 +56,7 @@ export default function AddSchedule({ data, day, rows, onClose, onSaved, toast }
     const { error } = await sb().from("bookings").insert(row);
     setBusy(false);
     if (error) return toast(/kind/.test(error.message) ? "데이터베이스 업데이트가 필요해요. 안내받은 SQL을 먼저 실행해 주세요" : "저장하지 못했어요. 다시 시도해 주세요");
-    toast(kind === "block" ? "시간을 막았어요. 손님 화면에서 이 시간은 예약할 수 없어요" : "일정을 등록했어요. 손님 화면에서 이 시간은 막혀요");
+    toast(kind === "block" ? "시간을 막았어요. 일정표에 표시돼요" : "일정을 등록했어요");
     onSaved();
   }
 
@@ -126,7 +126,7 @@ export default function AddSchedule({ data, day, rows, onClose, onSaved, toast }
         </>
       )}
 
-      <p className="note num">{dLabel(date)} {hm(start)}–{hm(start + dur)} 이 손님 화면에서 막혀요. 앞뒤 이동 시간은 &lsquo;시간 막기&rsquo;로 따로 막아 주세요.</p>
+      <p className="note num">{dLabel(date)} {hm(start)}–{hm(start + dur)} 이 일정표에 표시돼요. 손님 예약을 막지는 않아요.</p>
       {clash.length > 0 && (
         <p className="err" style={{ margin: 0 }}>이 시간에 이미 일정이 있어요: {clash.map((b) => `${hm(b.start_min)} ${b.name}`).join(", ")}. 그래도 저장할 수 있어요.</p>
       )}
