@@ -46,6 +46,7 @@ export default function GuestApp() {
   }, []);
   const [booking, setBooking] = useState(false);
   const [pf, setPf] = useState("전체");
+  const tabsRef = useRef<HTMLDivElement>(null);
 
   const visibleReviews = useMemo(() => (data?.reviews ?? []).filter((r) => !r.hidden), [data]);
   const avg = visibleReviews.length ? visibleReviews.reduce((a, r) => a + r.rating, 0) / visibleReviews.length : 0;
@@ -69,6 +70,15 @@ export default function GuestApp() {
       </div>
     );
 
+  const heroImg = portfolio[0];
+  const startBooking = () => {
+    setBooking(true);
+    window.scrollTo(0, 0);
+  };
+  const openLookup = () => {
+    setTab("lookup");
+    requestAnimationFrame(() => tabsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  };
   const pcatName = (id: string | null) => pcats.find((c) => c.id === id)?.name ?? "";
   const pcatsWithItems = pcats.filter((c) => portfolio.some((p) => p.category_id === c.id));
   const shownPf = portfolio.filter((p) => pf === "전체" || pcatName(p.category_id) === pf);
@@ -76,32 +86,48 @@ export default function GuestApp() {
   return (
     <div className="guest">
       <section className="hero">
-        <p className="eyebrow">혼주 · 하객 · 행사 출장 헤어메이크업</p>
-        <h1>{st.tagline}</h1>
-        {(st.promise ?? "").trim() && <p className="promise">{st.promise}</p>}
-        <div className="meta">
-          <span>{st.regions.filter((r) => r.fee !== null).map((r) => r.name).join("·")} 출장</span>
-          {visibleReviews.length > 0 && (
-            <span>
-              ★ {avg.toFixed(1)} (리뷰 {visibleReviews.length})
-            </span>
+        <div className="hero-photo" style={heroImg ? undefined : { background: "linear-gradient(160deg,#F2DCE2,#E7C9D1)" }}>
+          {heroImg && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={imageUrl(heroImg.image_path)} alt={heroImg.title || "대표 사진"} />
           )}
         </div>
-        <div>
-          <button className="btn" onClick={() => { setBooking(true); window.scrollTo(0, 0); }}>
-            예약하기
+        <p className="hero-en">Anytime, at your place</p>
+        <h1>{st.tagline}</h1>
+        <p className="hero-sub">
+          혼주 · 하객 · 행사 출장 헤어메이크업
+          <br />
+          {st.regions.filter((r) => r.fee !== null).map((r) => r.name).join("·")} 출장
+          {visibleReviews.length > 0 && ` · ★ ${avg.toFixed(1)} (리뷰 ${visibleReviews.length})`}
+        </p>
+        <div className="cta-tiles">
+          <button className="cta-tile primary" onClick={startBooking}>
+            <span className="en">Reservation</span>
+            <span className="t">예약하기 →</span>
+          </button>
+          <button className="cta-tile" onClick={openLookup}>
+            <span className="en">Check</span>
+            <span className="t">예약 확인 →</span>
           </button>
         </div>
+        {(st.promise ?? "").trim() && <p className="promise">{st.promise}</p>}
       </section>
 
-      <div>
-        <div className="tabs" role="tablist">
-          {([["price", "메뉴·가격"], ["portfolio", "포트폴리오"], ["reviews", "리뷰"], ["lookup", "예약 확인"]] as const).map(([k, l]) => (
-            <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>
-              {l}
-            </button>
-          ))}
-        </div>
+      <div ref={tabsRef} className="tab-area">
+        {tab === "lookup" ? (
+          <div className="lookup-head">
+            <h2>예약 확인</h2>
+            <button className="btn ghost sm" onClick={() => setTab("price")}>메뉴·가격 보기</button>
+          </div>
+        ) : (
+          <div className="tabs" role="tablist">
+            {([["price", "메뉴·가격"], ["portfolio", "포트폴리오"], ["reviews", "리뷰"]] as const).map(([k, l]) => (
+              <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>
+                {l}
+              </button>
+            ))}
+          </div>
+        )}
         <div style={{ paddingTop: 20 }}>
           {tab === "price" && (
             <div className="section">
@@ -180,10 +206,23 @@ export default function GuestApp() {
           {tab === "lookup" && <LookupTab initialCode={lookupCode} />}
         </div>
       </div>
+      <section className="how" aria-labelledby="how-title">
+        <h2 id="how-title">예약은 이렇게 진행돼요</h2>
+        <ol>
+          <li><span>STEP 1</span><b>메뉴·날짜 고르기</b><small>방문 희망 시간을 적어 주세요</small></li>
+          <li><span>STEP 2</span><b>예약금 입금</b><small>안내된 계좌로 보내 주세요</small></li>
+          <li><span>STEP 3</span><b>확정 연락</b><small>입금 확인 후 알려 드려요</small></li>
+          <li><span>STEP 4</span><b>당일 방문</b><small>계신 곳으로 찾아가요</small></li>
+        </ol>
+      </section>
       <FaqSection items={faqList(st.faq)} />
       <p className="footer">
         {st.shop_name} · <a href="/privacy"><b>개인정보 처리방침</b></a> · <a href="/admin">관리자</a>
       </p>
+      <div className="cta-bar">
+        <button className="btn ghost" onClick={openLookup}>예약 확인</button>
+        <button className="btn" onClick={startBooking}>예약하기</button>
+      </div>
       <Toast msg={toast.msg} />
     </div>
   );
