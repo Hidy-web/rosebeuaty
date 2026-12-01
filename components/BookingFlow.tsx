@@ -77,7 +77,14 @@ export default function BookingFlow({ data, onExit, toast }: { data: ShopData; o
   const lastDay = addDays(now.date, MAX_DAYS);
   const months = Array.from({ length: MONTHS + 1 }, (_, i) => addMonths(monthKey(now.date), i)).filter((k) => k <= monthKey(lastDay));
   const [month, setMonth] = useState(monthKey(now.date));
-  const confirmDays = st.confirm_days ?? 3;
+  // 입금 기한: 신청 후 deadline_hours 시간. 방문이 그보다 가까우면 방문 1시간 전까지로 당겨요.
+  function payDeadline(d: string, startMin: number) {
+    const byHours = Date.now() + st.deadline_hours * 3600e3;
+    const visit = new Date(`${d}T${String(Math.floor(startMin / 60)).padStart(2, "0")}:${String(startMin % 60).padStart(2, "0")}:00+09:00`).getTime();
+    const beforeVisit = visit - 3600e3;
+    return beforeVisit < byHours ? { at: new Date(beforeVisit), early: true } : { at: new Date(byHours), early: false };
+  }
+  const fmtDl = (t: Date) => t.toLocaleString("ko-KR", { timeZone: "Asia/Seoul", month: "long", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false });
   const address = form.base ? `${form.zip ? `[${form.zip}] ` : ""}${form.base}${form.detail.trim() ? `, ${form.detail.trim()}` : ""}` : form.detail.trim();
 
   const live = (cid: string) => services.filter((s) => s.category_id === cid && !s.deleted);
@@ -203,7 +210,7 @@ export default function BookingFlow({ data, onExit, toast }: { data: ShopData; o
       body: JSON.stringify({ code: (res as Made).code, phone: form.phone }),
       keepalive: true,
     }).catch(() => {});
-    setMade({ res: res as Made, date, start, leave, deadline: new Date(Date.now() + st.deadline_hours * 3600e3) });
+    setMade({ res: res as Made, date, start, leave, deadline: payDeadline(date, start).at });
     setStep(4);
     window.scrollTo(0, 0);
   }
@@ -212,7 +219,7 @@ export default function BookingFlow({ data, onExit, toast }: { data: ShopData; o
     if (!made) return "";
     const r = made.res;
     const menu = r.items.map((i) => i.name + (i.n > 1 ? ` ×${i.n}` : "")).join(", ");
-    const dl = made.deadline.toLocaleString("ko-KR", { timeZone: "Asia/Seoul", month: "long", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false });
+    const dl = fmtDl(made.deadline);
     const acct = st.account.trim() ? `${st.bank} ${st.account}${st.holder ? ` (${st.holder})` : ""}` : "확인 연락 때 안내";
     const rows = [
       `[${st.shop_name}] 예약 신청`,
@@ -527,7 +534,7 @@ export default function BookingFlow({ data, onExit, toast }: { data: ShopData; o
           <ExtraNotice text={st.extra_notice} />
           <p className="callout">
             예약 신청 후 {st.deadline_hours}시간 안에 예약금을 입금해 주셔야 예약이 확정돼요. 시간 안에 입금이 없으면 취소될 수 있어요.
-            {confirmDays > 0 && <> 행사일 {confirmDays}일 전까지는 꼭 입금을 마쳐 예약을 확정해 주세요.</>}
+            {date && start != null && payDeadline(date, start).early && <> 방문 시간이 가까워서 이 예약은 방문 1시간 전({fmtDl(payDeadline(date, start).at)})까지 입금해 주셔야 해요.</>}
           </p>
           <div><button className="btn" disabled={saving} onClick={submit}>{saving ? "신청 중…" : "예약 신청하기"}</button></div>
         </>
@@ -540,7 +547,6 @@ export default function BookingFlow({ data, onExit, toast }: { data: ShopData; o
           {(st.promise ?? "").trim() && <p className="promise">{st.promise}</p>}
           <p className="muted">
             아직 확정 전이에요. 곧 전화로 연락드려 정확한 방문 시간을 맞춰 드릴게요. 아래 계좌로 예약금을 보내 주시면 확인 후 확정 연락을 드려요.
-            {confirmDays > 0 && <> 행사일 {confirmDays}일 전까지 입금이 확인되어야 예약이 확정돼요.</>}
           </p>
           <div className="bank">
             <div className="eyebrow">예약금 입금 계좌</div>
@@ -557,7 +563,7 @@ export default function BookingFlow({ data, onExit, toast }: { data: ShopData; o
               <div>
                 <span>입금 기한</span>
                 <b className="num">
-                  {made.deadline.toLocaleString("ko-KR", { timeZone: "Asia/Seoul", month: "long", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false })}까지
+                  {fmtDl(made.deadline)}까지
                 </b>
               </div>
               <div><span>입금자명</span><b>{form.name.trim()}</b></div>
