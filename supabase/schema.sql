@@ -264,7 +264,7 @@ begin
 
   if p_date < now_seoul::date or p_date > now_seoul::date + 180 then raise exception 'invalid_date'; end if;
   if p_date = any (s.closed_dates) then raise exception 'closed_day'; end if;
-  if p_start is null or p_leave is null or p_start % 10 <> 0 or p_leave % 10 <> 0
+  if p_start is null or p_leave is null or p_start % 5 <> 0 or p_leave % 5 <> 0
      or p_start < s.open_min or p_leave > s.close_min or p_leave - p_start < 30 then
     raise exception 'invalid_time';
   end if;

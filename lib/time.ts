@@ -66,12 +66,15 @@ export function freeSpans(busy: Span[], open: number, close: number, minLen = 30
   return out.filter(([s, e]) => e - s >= minLen);
 }
 
-/** 10분 단위 시간 목록 */
-export function tenMinTimes(from: number, to: number) {
+/** step분 단위 시간 목록 (손님 화면은 15분, 관리자 화면은 10분) */
+export function stepTimes(from: number, to: number, step: number) {
   const out: number[] = [];
-  for (let t = Math.ceil(from / 10) * 10; t <= to; t += 10) out.push(t);
+  for (let t = Math.ceil(from / step) * step; t <= to; t += step) out.push(t);
   return out;
 }
+
+/** 10분 단위 시간 목록 */
+export const tenMinTimes = (from: number, to: number) => stepTimes(from, to, 10);
 
 /** "1시간 30분" 같은 길이 표시 */
 export function durLabel(m: number) {

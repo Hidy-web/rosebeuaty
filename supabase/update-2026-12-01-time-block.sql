@@ -1,5 +1,5 @@
 -- ───────────────────────────────────────────────────────────────
--- 2026-12-01 업데이트: 손님은 "대략적인 시간"만 적고, 관리자가 10분 단위로 시간을 막아요
+-- 2026-12-01 업데이트: 손님은 15분 단위로 대략적인 시간을 적고, 관리자가 10분 단위로 시간을 막아요
 --
 -- 실행 방법 (한 번만 하면 돼요)
 --   1) supabase.com 에 로그인 → 이 프로젝트 열기
@@ -67,7 +67,7 @@ begin
 
   if p_date < now_seoul::date or p_date > now_seoul::date + 180 then raise exception 'invalid_date'; end if;
   if p_date = any (s.closed_dates) then raise exception 'closed_day'; end if;
-  if p_start is null or p_leave is null or p_start % 10 <> 0 or p_leave % 10 <> 0
+  if p_start is null or p_leave is null or p_start % 5 <> 0 or p_leave % 5 <> 0
      or p_start < s.open_min or p_leave > s.close_min or p_leave - p_start < 30 then
     raise exception 'invalid_time';
   end if;
