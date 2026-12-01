@@ -89,7 +89,7 @@ export default function BlockGrid({ data, day, rows, onClose, onSaved, toast }: 
       if (error) toast("예전 막은 시간을 지우지 못했어요. 새로고침 후 확인해 주세요");
     }
     setSaving(false);
-    toast(nextSpans.length ? "저장했어요. 막은 시간은 손님이 고를 수 없어요" : "막은 시간을 모두 풀었어요");
+    toast(nextSpans.length ? "저장했어요. 막은 시간이 일정표에 표시돼요" : "막은 시간을 모두 풀었어요");
     onSaved();
   }
 
