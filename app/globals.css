@@ -41,7 +41,7 @@ button{cursor:pointer}
 .btn.danger{background:transparent;color:var(--red);border:1px solid var(--line)}
 .eyebrow{font-size:.75rem;letter-spacing:.08em;color:var(--muted);font-weight:500}
 .muted{color:var(--muted)}
-.field{display:grid;gap:4px}
+.field{display:grid;gap:4px;align-content:start}
 .field label{font-size:.85rem;color:var(--muted)}
 .field input,.field textarea,.field select{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
 .field textarea{min-height:72px;resize:vertical}

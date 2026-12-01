@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { bookingErrorText, sb } from "@/lib/supabase";
-import { DOW, addDays, dLabel, dow, freeSpans, hm, seoulNow, tenMinTimes, won, type Span } from "@/lib/time";
+import { DOW, addDays, dLabel, dow, freeSpans, hm, seoulNow, stepTimes, won, type Span } from "@/lib/time";
 import type { ShopData } from "./useShopData";
 import { ConsentSummary } from "./PrivacyPolicy";
 import ExtraNotice from "./ExtraNotice";
@@ -21,6 +21,7 @@ type Made = {
 
 const MAX_DAYS = 180; // 예약 받는 기간 (데이터베이스 함수와 같아요)
 const MONTHS = 6;
+const GUEST_STEP = 15; // 손님이 고르는 시간 간격(분). 관리자 시간 막기는 10분 단위예요.
 
 type PostcodeData = { zonecode: string; roadAddress: string; jibunAddress: string; buildingName: string; apartment: string; sido: string };
 declare global {
@@ -59,9 +60,9 @@ export default function BookingFlow({ data, onExit, toast }: { data: ShopData; o
   const [step, setStep] = useState(1);
   const [cart, setCart] = useState<Record<string, number>>({});
   const [date, setDate] = useState<string | null>(null);
-  /** 방문 희망 시간 (아티스트가 집에 도착했으면 하는 시간, 대략) */
+  /** 방문 희망 시간 (아티스트가 집에 도착했으면 하는 시간) */
   const [start, setStart] = useState<number | null>(null);
-  /** 손님이 집에서 나가야 하는 시간 (대략) */
+  /** 손님이 집에서 나가야 하는 시간 */
   const [leave, setLeave] = useState<number | null>(null);
   const [busy, setBusy] = useState<Busy[] | null>(null);
   const [form, setForm] = useState({ name: "", phone: "", region: st.regions[0]?.id ?? "", zip: "", base: "", detail: "", event: "", memo: "" });
@@ -114,18 +115,21 @@ export default function BookingFlow({ data, onExit, toast }: { data: ShopData; o
   const spansFor = useMemo(
     () => (ds: string): Span[] => {
       const b = (busy ?? []).filter((x) => x.date === ds).map((x) => [x.start_min, x.end_min] as Span);
-      const from = ds === now.date ? Math.max(st.open_min, Math.ceil((now.minutes + 121) / 10) * 10) : st.open_min;
+      const from = ds === now.date ? Math.max(st.open_min, Math.ceil((now.minutes + 121) / GUEST_STEP) * GUEST_STEP) : st.open_min;
       return freeSpans(b, from, st.close_min, 30);
     },
     [busy, st, now.date, now.minutes]
   );
   const spans = date ? spansFor(date) : [];
-  const times = tenMinTimes(st.open_min, st.close_min);
-  // 나가는 시간: 빈 시간대 안에서 시작 후 30분 이상 지난 시각
-  const leaveOk = (t: number) => spans.some(([a, e]) => t >= a + 30 && t <= e);
-  // 도착 시간: 나가는 시간보다 30분 이상 먼저, 나가는 시간과 같은 빈 시간대 안
+  const times = stepTimes(st.open_min, st.close_min, GUEST_STEP);
+  // 방문 희망 시간이 들어 있는 빈 시간대 (도착 후 30분 이상 머물 수 있어야 해요)
+  const startSpan = start === null ? null : spans.find(([a, e]) => start >= a && start <= e - 30) ?? null;
+  // 나가는 시간이 들어 있는 빈 시간대
   const leaveSpan = leave === null ? null : spans.find(([a, e]) => leave >= a + 30 && leave <= e) ?? null;
+  // 도착 시간: 나가는 시간보다 30분 이상 먼저, 나가는 시간과 같은 빈 시간대 안
   const startOk = (t: number) => (leaveSpan ? t >= leaveSpan[0] && t <= leave! - 30 : spans.some(([a, e]) => t >= a && t <= e - 30));
+  // 나가는 시간: 도착 시간보다 30분 이상 뒤, 도착 시간과 같은 빈 시간대 안
+  const leaveOk = (t: number) => (startSpan ? t >= start! + 30 && t <= startSpan[1] : spans.some(([a, e]) => t >= a + 30 && t <= e));
 
   function setN(id: string, d: number) {
     setCart((c) => ({ ...c, [id]: Math.max(0, Math.min(10, (c[id] ?? 0) + d)) }));
@@ -284,7 +288,7 @@ export default function BookingFlow({ data, onExit, toast }: { data: ShopData; o
     <div className="card summary">
       <div><span className="muted">메뉴</span><b style={{ textAlign: "right" }}>{itemsText}</b></div>
       {withTime && date && start !== null && leave !== null && (
-        <div><span className="muted">희망 시간 (대략)</span><b className="num" style={{ textAlign: "right" }}>{dLabel(date)}<br />{hm(start)} 도착 · {hm(leave)} 출발</b></div>
+        <div><span className="muted">희망 시간</span><b className="num" style={{ textAlign: "right" }}>{dLabel(date)}<br />{hm(start)} 도착 · {hm(leave)} 출발</b></div>
       )}
       <div><span className="muted">시술 금액</span><span className="num">{won(subtotal)}</span></div>
       <div><span className="muted">출장비 ({region?.name.split(" (")[0]})</span><span className="num">{region?.fee == null ? "상담 후 안내" : region.fee === 0 ? "무료" : won(region.fee)}</span></div>
@@ -402,28 +406,32 @@ export default function BookingFlow({ data, onExit, toast }: { data: ShopData; o
                   </div>
                   <div className="settings">
                     <div className="field">
-                      <label htmlFor="g-leave">댁에서 나가시는 시간 (대략)</label>
+                      <label htmlFor="g-start">방문 희망 시간</label>
+                      <select id="g-start" value={start ?? ""} onChange={(e) => {
+                        const v = e.target.value === "" ? null : Number(e.target.value);
+                        setStart(v);
+                        if (v !== null && leave !== null && !(v <= leave - 30 && spans.some(([a, x]) => v >= a && leave <= x))) setLeave(null);
+                      }}>
+                        <option value="">시간 고르기</option>
+                        {times.filter((t) => t <= st.close_min - 30).map((t) => (
+                          <option key={t} value={t} disabled={!startOk(t)}>{hm(t)}{startOk(t) ? "" : " (마감)"}</option>
+                        ))}
+                      </select>
+                      <small className="muted">저희가 댁에 도착했으면 하는 시간이에요.</small>
+                    </div>
+                    <div className="field">
+                      <label htmlFor="g-leave">댁에서 나가시는 시간</label>
                       <select id="g-leave" value={leave ?? ""} onChange={(e) => {
                         const v = e.target.value === "" ? null : Number(e.target.value);
                         setLeave(v);
                         if (v !== null && start !== null && !(start <= v - 30 && spans.some(([a, x]) => start >= a && v <= x))) setStart(null);
                       }}>
                         <option value="">시간 고르기</option>
-                        {times.filter((t) => t >= st.open_min + 30).map((t) => (
+                        {times.filter((t) => t >= st.open_min + 30 && (start === null || t >= start + 30)).map((t) => (
                           <option key={t} value={t} disabled={!leaveOk(t)}>{hm(t)}{leaveOk(t) ? "" : " (마감)"}</option>
                         ))}
                       </select>
                       <small className="muted">행사장으로 출발하시는 시간이에요. 이 시간 전까지 마무리해 드려요.</small>
-                    </div>
-                    <div className="field">
-                      <label htmlFor="g-start">방문 희망 시간 (대략)</label>
-                      <select id="g-start" value={start ?? ""} onChange={(e) => setStart(e.target.value === "" ? null : Number(e.target.value))}>
-                        <option value="">시간 고르기</option>
-                        {times.filter((t) => t <= st.close_min - 30 && (leave === null || t <= leave - 30)).map((t) => (
-                          <option key={t} value={t} disabled={!startOk(t)}>{hm(t)}{startOk(t) ? "" : " (마감)"}</option>
-                        ))}
-                      </select>
-                      <small className="muted">저희가 댁에 도착했으면 하는 시간이에요.</small>
                     </div>
                   </div>
                   {start !== null && leave !== null && (
@@ -566,7 +574,7 @@ export default function BookingFlow({ data, onExit, toast }: { data: ShopData; o
           <div className="card summary">
             <div><span className="muted">예약번호</span><b className="num">{made.res.code}</b></div>
             <div><span className="muted">상태</span><span className="pill st-pending">입금 대기</span></div>
-            <div><span className="muted">희망 시간 (대략)</span><span className="num" style={{ textAlign: "right" }}>{dLabel(made.date)}<br />{hm(made.start)} 도착 · {hm(made.leave)} 출발</span></div>
+            <div><span className="muted">희망 시간</span><span className="num" style={{ textAlign: "right" }}>{dLabel(made.date)}<br />{hm(made.start)} 도착 · {hm(made.leave)} 출발</span></div>
             <div><span className="muted">방문 주소</span><span style={{ textAlign: "right" }}>{address}</span></div>
             <div><span className="muted">총 금액</span><b className="num">{won(made.res.total)}{made.res.travel_fee == null ? " + 출장비" : ""}</b></div>
             <div><span className="muted">예약금 (먼저 입금)</span><b className="num">{won(made.res.deposit)}</b></div>
