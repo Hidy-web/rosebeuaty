@@ -409,3 +409,7 @@ input,select,textarea{font-size:16px}
 :root[data-theme="dark"] .price-row,:root[data-theme="dark"] .how li{box-shadow:none;border:1px solid var(--line)}
 .guest .toast{bottom:calc(96px + env(safe-area-inset-bottom,0px))}
 .guest{word-break:keep-all}
+/* 검색용 소개 글: 손님 화면 맨 아래 작은 글씨 */
+.seo-about{max-width:640px;margin:32px auto 0;padding-top:20px;border-top:1px solid var(--line);font-size:.8rem;color:var(--muted);display:grid;gap:6px;word-break:keep-all;margin-bottom:40px}
+.guest:has(> .book) ~ .seo-about{display:none}
+.seo-about h2{font-family:var(--body);font-size:.85rem;font-weight:700;color:var(--muted)}
