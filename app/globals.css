@@ -1,16 +1,14 @@
 
 /* Layout: 한 장짜리 앱. 상단에 손님/관리자 전환, 손님은 폰 폭 단일 컬럼, 관리자는 넓은 2단 */
 :root{
-  --bg:#F7F5F6; --surface:#FFFFFF; --sunk:#EFEBED; --ink:#221A1F; --muted:#6E6369; --line:#E2DADE;
-  --accent:#8E2B55; --accent-ink:#FFFFFF; --accent-soft:#F4E3EA;
+  --bg:#FBF7F2; --surface:#FFFFFF; --sunk:#F1E7E1; --ink:#2E2427; --muted:#6B5A60; --line:#EADFD8;
+  --accent:#9E3655; --accent-ink:#FFFFFF; --accent-soft:#F7E6EB; --accent-line:#E3B9C5;
+  --en:"Cormorant Garamond", Georgia, serif;
   --sage:#4F6E62; --sage-soft:#E2ECE7; --amber:#9A6510; --amber-soft:#FBEFD9; --red:#B3261E; --red-soft:#FBE4E2; --sun:#C62828; --sat:#1F5FBF;
   --display:"Gowun Batang", "Nanum Myeongjo", serif;
   --body:"Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
 }
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#17131A; --surface:#211B23; --sunk:#2A232C; --ink:#F1EAEE; --muted:#A99DA4; --line:#3A3039;
-  --accent:#E07FA6; --accent-ink:#241018; --accent-soft:#3D2230;
-  --sage:#8FB8A7; --sage-soft:#22332C; --amber:#E5B565; --amber-soft:#3A2E17; --red:#F08A80; --red-soft:#3C1F1D; --sun:#F28B82; --sat:#8AB4F8; color-scheme:dark}}
+/* 손님 화면은 밝은 분위기를 유지하려고 휴대폰 다크 모드를 따라가지 않아요. data-theme="dark"일 때만 어둡게. */
 :root[data-theme="dark"]{
   --bg:#17131A; --surface:#211B23; --sunk:#2A232C; --ink:#F1EAEE; --muted:#A99DA4; --line:#3A3039;
   --accent:#E07FA6; --accent-ink:#241018; --accent-soft:#3D2230;
@@ -370,3 +368,44 @@ input,select,textarea{font-size:16px}
 .tl-hours div{transform:translateY(-6px);overflow:visible;line-height:10px}
 .tl-body{background:repeating-linear-gradient(to bottom,var(--line) 0 1px,transparent 1px 60px)}
 .tl-ev{font-size:.72rem;padding:2px 6px;line-height:1.25}
+
+/* ---------- 밝고 화사한 손님 화면 (2026-12 B 시안) ---------- */
+.topbar .brand a{color:var(--accent);text-decoration:none}
+.guest{padding-bottom:84px}
+.hero{justify-items:center;text-align:center;gap:14px}
+.hero-photo{width:min(230px,70%);aspect-ratio:230/290;border-radius:115px 115px 18px 18px;overflow:hidden;position:relative}
+.hero-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.hero-en{font-family:var(--en);font-style:italic;font-size:1.15rem;color:var(--accent);margin-top:4px}
+.hero h1{font-size:1.75rem;line-height:1.4}
+.hero-sub{color:var(--muted);font-size:.9rem}
+.hero .promise{color:var(--muted);font-weight:400;font-size:.85rem;margin:0}
+.cta-tiles{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:6px;text-align:left}
+.cta-tile{min-height:92px;padding:16px;border-radius:18px;border:1.5px solid var(--accent-line);background:var(--surface);color:var(--ink);display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;gap:12px;text-align:left}
+.cta-tile .en{font-family:var(--en);font-style:italic;font-size:.95rem;color:var(--accent)}
+.cta-tile .t{font-size:1.05rem;font-weight:700}
+.cta-tile.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.cta-tile.primary .en{color:inherit;opacity:.9}
+.tab-area{scroll-margin-top:72px}
+.tabs{border-bottom:0;background:var(--sunk);border-radius:999px;padding:4px;gap:0}
+.tabs button{flex:1;border-bottom:0;border-radius:999px;padding:10px 8px;min-height:44px}
+.tabs button[aria-selected="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.lookup-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.price-group{gap:10px}
+.price-group h3{font-size:1.2rem;padding:0 4px}
+.price-row{border-top:0;background:var(--surface);border-radius:18px;padding:16px 18px;align-items:center;box-shadow:0 1px 0 rgba(120,60,80,.06),0 8px 24px rgba(120,60,80,.06)}
+.price-row .won{font-family:var(--display);font-size:1.05rem}
+.gallery .shot{border-radius:14px}
+.how{display:grid;gap:12px}
+.how h2{font-size:1.25rem}
+.how ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.how li{background:var(--surface);border-radius:18px;padding:16px;display:grid;gap:2px;box-shadow:0 1px 0 rgba(120,60,80,.06),0 8px 24px rgba(120,60,80,.06)}
+.how li span{font-size:.7rem;letter-spacing:.14em;color:var(--accent);font-weight:500}
+.how li small{font-size:.8rem;color:var(--muted)}
+.cta-bar{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;gap:8px;padding:12px max(16px,env(safe-area-inset-left,0px)) calc(12px + env(safe-area-inset-bottom,0px));background:var(--bg);border-top:1px solid var(--line)}
+.cta-bar .btn{height:52px;border-radius:14px;font-size:1rem}
+.cta-bar .btn.ghost{flex:0 0 120px;background:var(--surface);border:1.5px solid var(--accent-line)}
+.cta-bar .btn:not(.ghost){flex:1}
+@media (min-width:700px){.cta-bar{left:50%;right:auto;transform:translateX(-50%);width:640px;border:1px solid var(--line);border-bottom:0;border-radius:18px 18px 0 0}}
+:root[data-theme="dark"] .price-row,:root[data-theme="dark"] .how li{box-shadow:none;border:1px solid var(--line)}
+.guest .toast{bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+.guest{word-break:keep-all}
