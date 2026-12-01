@@ -28,7 +28,7 @@ create table if not exists settings (
   account text not null default '',
   holder text not null default '',
   deposit int not null default 30000 check (deposit >= 0),
-  deadline_hours int not null default 24 check (deadline_hours between 1 and 72),
+  deadline_hours int not null default 12 check (deadline_hours between 1 and 72),
   open_min int not null default 420,
   close_min int not null default 1200,
   buffer_min int not null default 60 check (buffer_min >= 0),
