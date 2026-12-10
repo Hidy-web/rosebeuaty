@@ -3,8 +3,9 @@ import { useEffect, useRef, useState } from "react";
 import { imageUrl, sb } from "@/lib/supabase";
 import type { PortfolioItem } from "@/lib/types";
 import type { TabProps } from "./AdminApp";
+import { drawWatermark } from "@/lib/watermark";
 
-/** 사진을 긴 변 1600px JPEG로 줄여서 올려요. */
+/** 사진을 긴 변 1600px JPEG로 줄이고, 오른쪽 아래에 워터마크를 넣어서 올려요. */
 function shrink(file: File): Promise<Blob> {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file);
@@ -15,9 +16,14 @@ function shrink(file: File): Promise<Blob> {
       const c = document.createElement("canvas");
       c.width = Math.round(im.width * sc);
       c.height = Math.round(im.height * sc);
-      c.getContext("2d")!.drawImage(im, 0, 0, c.width, c.height);
+      const ctx = c.getContext("2d")!;
+      ctx.fillStyle = "#fff"; // 투명한 PNG가 검게 나오지 않게 흰 바탕
+      ctx.fillRect(0, 0, c.width, c.height);
+      ctx.drawImage(im, 0, 0, c.width, c.height);
       URL.revokeObjectURL(url);
-      c.toBlob((b) => (b ? resolve(b) : reject(new Error("변환 실패"))), "image/jpeg", 0.85);
+      drawWatermark(c)
+        .catch(() => {})
+        .then(() => c.toBlob((b) => (b ? resolve(b) : reject(new Error("변환 실패"))), "image/jpeg", 0.85));
     };
     im.onerror = () => {
       URL.revokeObjectURL(url);
