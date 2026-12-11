@@ -5,17 +5,15 @@ export const WATERMARK = {
   text: "ROSE BEAUTY",
   /** 로고 그림을 쓰려면 public 폴더에 넣고 경로를 적어요. 예: "/watermark-logo.png" (비워두면 문구를 써요) */
   logoUrl: "",
-  /** 사진 폭 대비 워터마크 폭 (0.24 = 24%) */
-  widthRatio: 0.24,
-  /** 진하기 (0 = 안 보임, 1 = 완전 진함) */
-  opacity: 0.6,
-  /** 구석에서 떨어진 거리 (사진 짧은 변 대비) */
-  marginRatio: 0.03,
+  /** 보이는 사진 폭 대비 워터마크 폭 (0.5 = 50%) */
+  widthRatio: 0.5,
+  /** 진하기 (0 = 안 보임, 1 = 완전 진함). 사진 한가운데라 은은하게 둬요 */
+  opacity: 0.3,
   /** 글자 색 */
   color: "#FFFFFF",
   /**
    * 손님 화면은 사진을 세로 4:5(대표 사진은 약 0.79)로 가운데만 잘라서 보여줘요.
-   * 워터마크가 잘려 나가지 않도록, 이 비율로 잘렸을 때도 보이는 자리 안에 넣어요.
+   * 워터마크 크기는 이 비율로 잘렸을 때 보이는 폭을 기준으로 정해요.
    */
   safeAspect: 0.79,
   /** 글꼴 (사이트에서 쓰는 영문 글꼴) */
@@ -31,32 +29,27 @@ function loadLogo(url: string): Promise<HTMLImageElement | null> {
   });
 }
 
-/** 캔버스(이미 사진이 그려진 상태)의 오른쪽 아래(손님 화면에서 잘리지 않는 자리)에 워터마크를 그려요. */
+/** 캔버스(이미 사진이 그려진 상태)의 한가운데에 워터마크를 그려요. 가운데라 손님 화면에서 잘리지 않아요. */
 export async function drawWatermark(c: HTMLCanvasElement): Promise<void> {
   const ctx = c.getContext("2d");
   if (!ctx) return;
   const W = WATERMARK;
-  // 가운데를 safeAspect 비율로 잘랐을 때 남는 영역(손님 화면에 실제로 보이는 부분)
-  let vw = c.width;
-  let vh = c.height;
-  if (vw / vh > W.safeAspect) vw = vh * W.safeAspect;
-  else vh = vw / W.safeAspect;
-  const right = (c.width + vw) / 2;
-  const bottom = (c.height + vh) / 2;
+  // 가운데를 safeAspect 비율로 잘랐을 때 보이는 폭
+  const vw = Math.min(c.width, c.height * W.safeAspect);
   const targetW = vw * W.widthRatio;
-  const margin = Math.min(vw, vh) * W.marginRatio;
+  const cx = c.width / 2;
+  const cy = c.height / 2;
 
   ctx.save();
   ctx.globalAlpha = W.opacity;
-  // 밝은 배경·어두운 배경 모두에서 읽히도록 은은한 그림자
-  ctx.shadowColor = "rgba(0,0,0,0.9)";
-  ctx.shadowBlur = Math.max(2, targetW * 0.04);
-  ctx.shadowOffsetY = Math.max(1, targetW * 0.006);
+  // 밝은 사진에서도 글자 윤곽이 보이도록 아주 옅은 그림자
+  ctx.shadowColor = "rgba(0,0,0,0.5)";
+  ctx.shadowBlur = Math.max(2, targetW * 0.02);
 
   const logo = W.logoUrl ? await loadLogo(W.logoUrl) : null;
   if (logo && logo.naturalWidth > 0) {
     const h = (targetW * logo.naturalHeight) / logo.naturalWidth;
-    ctx.drawImage(logo, right - margin - targetW, bottom - margin - h, targetW, h);
+    ctx.drawImage(logo, cx - targetW / 2, cy - h / 2, targetW, h);
   } else {
     // 글꼴이 아직 안 받아졌으면 잠깐 기다려요 (실패해도 기본 글꼴로 그려요)
     try {
@@ -69,13 +62,12 @@ export async function drawWatermark(c: HTMLCanvasElement): Promise<void> {
     };
     // 기준 크기 100px로 재서 목표 폭에 맞게 글자 크기를 정해요
     const px = Math.max(10, (100 * targetW) / measure(100));
-    measure(px);
+    const total = measure(px);
     ctx.fillStyle = W.color;
-    ctx.textBaseline = "alphabetic";
-    let x = right - margin - (ctx.measureText(W.text).width + spacing * px * (W.text.length - 1));
-    const y = bottom - margin - px * 0.12;
+    ctx.textBaseline = "middle";
+    let x = cx - total / 2;
     for (const ch of W.text) {
-      ctx.fillText(ch, x, y);
+      ctx.fillText(ch, x, cy);
       x += ctx.measureText(ch).width + spacing * px;
     }
   }
