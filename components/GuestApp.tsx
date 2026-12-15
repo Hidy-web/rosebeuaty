@@ -29,6 +29,7 @@ export default function GuestApp() {
   const toast = useToast();
   const [tab, setTab] = useState<"price" | "portfolio" | "reviews" | "lookup">("price");
   const [reviewToken, setReviewToken] = useState("");
+  const [reviewCode, setReviewCode] = useState("");
   const [lookupCode, setLookupCode] = useState("");
   // 관리자가 보낸 리뷰 링크(?review=…)로 들어오면 리뷰 탭을 바로 열어요.
   useEffect(() => {
@@ -36,6 +37,12 @@ export default function GuestApp() {
     const t = q.get("review");
     if (t) {
       setReviewToken(t);
+      setTab("reviews");
+    }
+    // 관리자가 만든 리뷰 작성 번호 링크(?rv=RV-…)
+    const rv = q.get("rv");
+    if (rv) {
+      setReviewCode(rv.toUpperCase());
       setTab("reviews");
     }
     const lk = q.get("lookup");
@@ -201,8 +208,8 @@ export default function GuestApp() {
             </div>
           )}
 
-          {tab === "reviews" && <ReviewsTab notice={st.review_notice ?? ""} reviews={visibleReviews} avg={avg} onPosted={reload} toast={toast.show} token={reviewToken}
-            onTokenUsed={() => { setReviewToken(""); window.history.replaceState(null, "", window.location.pathname); }} />}
+          {tab === "reviews" && <ReviewsTab notice={st.review_notice ?? ""} reviews={visibleReviews} avg={avg} onPosted={reload} toast={toast.show} token={reviewToken} initialCode={reviewCode}
+            onTokenUsed={() => { setReviewToken(""); setReviewCode(""); window.history.replaceState(null, "", window.location.pathname); }} />}
           {tab === "lookup" && <LookupTab initialCode={lookupCode} />}
         </div>
       </div>
@@ -229,17 +236,44 @@ export default function GuestApp() {
 }
 
 
-function ReviewsTab({ notice, reviews, avg, onPosted, toast, token, onTokenUsed }: {
+type CodeInfo = { code: string; service_label: string; expires_on: string; left: number };
+
+function ReviewsTab({ notice, reviews, avg, onPosted, toast, token, initialCode, onTokenUsed }: {
   notice: string;
-  reviews: import("@/lib/types").Review[]; avg: number; onPosted: () => void; toast: (m: string) => void; token: string; onTokenUsed: () => void;
+  reviews: import("@/lib/types").Review[]; avg: number; onPosted: () => void; toast: (m: string) => void; token: string; initialCode: string; onTokenUsed: () => void;
 }) {
   const [rating, setRating] = useState(5);
   const [code, setCode] = useState("");
   const [date, setDate] = useState("");
+  // booking: 사이트에서 예약한 손님 (연락처 + 예약번호/날짜), rv: 사장님께 리뷰 번호를 받은 손님
+  const [mode, setMode] = useState<"booking" | "rv">("booking");
+  const [rvCode, setRvCode] = useState("");
+  const [rvInfo, setRvInfo] = useState<CodeInfo | null>(null);
+  const [rvChecking, setRvChecking] = useState(false);
+  const [name, setName] = useState("");
   const formRef = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
-    if (token) formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-  }, [token]);
+    if (token || initialCode) formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [token, initialCode]);
+  useEffect(() => {
+    if (!initialCode) return;
+    setMode("rv");
+    setRvCode(initialCode);
+    checkCode(initialCode);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialCode]);
+
+  async function checkCode(c = rvCode) {
+    setErr("");
+    setRvInfo(null);
+    const v = c.trim().toUpperCase();
+    if (!v) return setErr("받으신 리뷰 번호를 입력해 주세요.");
+    setRvChecking(true);
+    const { data, error } = await sb().rpc("check_review_code", { p_code: v });
+    setRvChecking(false);
+    if (error) return setErr(reviewErrorText(error.message));
+    setRvInfo(data as CodeInfo);
+  }
   const [phone, setPhone] = useState("");
   const [body, setBody] = useState("");
   const [busy, setBusy] = useState(false);
@@ -278,7 +312,11 @@ function ReviewsTab({ notice, reviews, avg, onPosted, toast, token, onTokenUsed 
 
   async function submit() {
     setErr("");
-    if (!token) {
+    const byCode = !token && mode === "rv";
+    if (byCode) {
+      if (!rvInfo) return setErr("리뷰 번호를 넣고 확인을 눌러 주세요.");
+      if (!name.trim()) return setErr("이름을 입력해 주세요.");
+    } else if (!token) {
       if (!phone.trim()) return setErr("예약하실 때 적은 연락처를 입력해 주세요.");
       if (!code.trim() && !date) return setErr("예약번호나 행사 날짜 중 하나를 입력해 주세요.");
     }
@@ -304,19 +342,24 @@ function ReviewsTab({ notice, reviews, avg, onPosted, toast, token, onTokenUsed 
       p_body: body,
     };
     if (paths.length) args.p_photos = paths;
-    const { error } = await sb().rpc("submit_review", args);
+    const { error } = byCode
+      ? await sb().rpc("submit_review_with_code", { p_code: rvInfo!.code, p_name: name, p_rating: rating, p_body: body, p_photos: paths })
+      : await sb().rpc("submit_review", args);
     setBusy(false);
     if (error) return setErr(reviewErrorText(error.message));
     const hadPhotos = paths.length > 0;
     pics.forEach((p) => URL.revokeObjectURL(p.url));
     setPics([]);
-    if (token) onTokenUsed();
+    if (token || initialCode) onTokenUsed();
+    setRvCode("");
+    setRvInfo(null);
+    setName("");
     setCode("");
     setDate("");
     setPhone("");
     setBody("");
     setRating(5);
-    toast(hadPhotos ? "리뷰를 등록했어요. 사진 리뷰는 사장님 확인 후 공개돼요" : "리뷰를 등록했어요");
+    toast(byCode ? "리뷰를 등록했어요. 사장님 확인 후 공개돼요. 감사해요!" : hadPhotos ? "리뷰를 등록했어요. 사진 리뷰는 사장님 확인 후 공개돼요" : "리뷰를 등록했어요");
     onPosted();
   }
 
@@ -370,6 +413,37 @@ function ReviewsTab({ notice, reviews, avg, onPosted, toast, token, onTokenUsed 
         {token ? (
           <p className="callout" style={{ margin: 0 }}>보내 드린 리뷰 링크로 들어오셨어요. 별점과 후기만 남겨 주시면 돼요.</p>
         ) : (
+          <>
+            <div className="filters" role="group" aria-label="리뷰 쓰는 방법">
+              <button className="chip" aria-pressed={mode === "booking"} onClick={() => { setMode("booking"); setErr(""); }}>사이트에서 예약했어요</button>
+              <button className="chip" aria-pressed={mode === "rv"} onClick={() => { setMode("rv"); setErr(""); }}>리뷰 번호를 받았어요</button>
+            </div>
+          </>
+        )}
+        {!token && mode === "rv" && (
+          <>
+            <p className="muted" style={{ fontSize: ".85rem", margin: 0 }}>
+              사장님께 받은 리뷰 번호(RV-로 시작)를 넣고 <b>확인</b>을 눌러 주세요. 후기는 사장님 확인 후 공개돼요.
+            </p>
+            <div className="field">
+              <label htmlFor="rv-num">리뷰 번호</label>
+              <div style={{ display: "flex", gap: 8 }}>
+                <input id="rv-num" value={rvCode} onChange={(e) => { setRvCode(e.target.value); setRvInfo(null); }} placeholder="예: RV-7K3M9P" autoCapitalize="characters" style={{ flex: 1 }} />
+                <button className="btn sm ghost" type="button" disabled={rvChecking} onClick={() => checkCode()}>{rvChecking ? "확인 중…" : "확인"}</button>
+              </div>
+            </div>
+            {rvInfo && (
+              <p className="callout" style={{ margin: 0 }}>
+                번호 {rvInfo.code} 확인됐어요.{rvInfo.service_label && ` ${rvInfo.service_label} ·`} {Number(rvInfo.expires_on.slice(5, 7))}월 {Number(rvInfo.expires_on.slice(8, 10))}일까지 쓸 수 있어요.
+              </p>
+            )}
+            <div className="field">
+              <label htmlFor="rv-name">이름 (첫 글자만 보여요)</label>
+              <input id="rv-name" value={name} maxLength={20} onChange={(e) => setName(e.target.value)} placeholder="예: 김민지" autoComplete="name" />
+            </div>
+          </>
+        )}
+        {!token && mode === "booking" && (
           <>
             <p className="muted" style={{ fontSize: ".85rem", margin: 0 }}>
               방문을 받으신 손님만 쓸 수 있어요. (예약당 한 번) 연락처와 함께 <b>예약번호</b>나 <b>행사 날짜</b> 중 하나만 넣어 주세요.
