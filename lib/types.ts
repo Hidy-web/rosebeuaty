@@ -75,6 +75,22 @@ export type Review = {
   pending?: boolean;
 };
 
+/** 관리자가 만든 리뷰 작성 번호 (다른 방법으로 예약받은 손님용) */
+export type ReviewCode = {
+  id: string;
+  code: string;
+  /** 누구에게 줬는지 (관리자만 봐요) */
+  memo: string;
+  service_label: string;
+  max_uses: number;
+  used_count: number;
+  /** 이 날짜까지 쓸 수 있어요 (YYYY-MM-DD) */
+  expires_on: string;
+  review_ids: string[];
+  closed: boolean;
+  created_at: string;
+};
+
 export type BookingItem = { id: string; name: string; price: number; n: number };
 
 export type Booking = {

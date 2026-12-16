@@ -1,8 +1,9 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { sb, reviewPhotoUrl } from "@/lib/supabase";
-import type { Review } from "@/lib/types";
+import type { Review, ReviewCode } from "@/lib/types";
 import type { TabProps } from "./AdminApp";
+import ReviewCodes from "./ReviewCodes";
 
 export default function ReviewsTab({ data, reload, toast }: TabProps) {
   const reviews = [...data.reviews].sort((a, b) => Number(!!b.pending) - Number(!!a.pending));
@@ -11,6 +12,16 @@ export default function ReviewsTab({ data, reload, toast }: TabProps) {
   const [replyId, setReplyId] = useState<string | null>(null);
   const [text, setText] = useState("");
   const [delId, setDelId] = useState<string | null>(null);
+  // 리뷰 작성 번호 (관리자만 볼 수 있어요). 아직 SQL을 실행하지 않았으면 null
+  const [codes, setCodes] = useState<ReviewCode[] | null>([]);
+  const loadCodes = useCallback(async () => {
+    const { data: rows, error } = await sb().from("review_codes").select("*").order("created_at", { ascending: false });
+    setCodes(error ? null : ((rows ?? []) as ReviewCode[]));
+  }, []);
+  useEffect(() => {
+    loadCodes();
+  }, [loadCodes, data.reviews]);
+  const codeOf = (id: string) => codes?.find((c) => c.review_ids?.includes(id));
 
   async function update(r: Review, patch: Partial<Review>, msg: string) {
     const { error } = await sb().from("reviews").update(patch).eq("id", r.id);
@@ -43,8 +54,9 @@ export default function ReviewsTab({ data, reload, toast }: TabProps) {
         <h2>리뷰 관리</h2>
         <span className="muted num">전체 {reviews.length}개 · 숨김 {reviews.filter((r) => r.hidden && !r.pending).length}개{pendingCount > 0 && <> · <b>승인 대기 {pendingCount}개</b></>}</span>
       </div>
+      <ReviewCodes codes={codes} services={data.services} shopName={data.settings.shop_name} onChanged={loadCodes} toast={toast} />
       <NoticeBox initial={data.settings.review_notice ?? ""} reload={reload} toast={toast} />
-      <p className="note">숨긴 리뷰는 손님 화면에 보이지 않고 평점 계산에서도 빠져요. 답글을 달면 리뷰 아래에 &ldquo;사장님 답글&rdquo;로 보여요. 사진이 있는 리뷰는 <b>승인</b>을 눌러야 손님 화면에 보여요. 사진 오른쪽 위 ×로 사진만 지울 수 있어요.</p>
+      <p className="note">번호로 쓴 리뷰는 관리자 화면에만 <b>번호 리뷰</b> 표시가 붙고, 손님 화면에서는 다른 리뷰와 똑같이 보여요. 숨긴 리뷰는 손님 화면에 보이지 않고 평점 계산에서도 빠져요. 답글을 달면 리뷰 아래에 &ldquo;사장님 답글&rdquo;로 보여요. 사진이 있는 리뷰와 번호로 쓴 리뷰는 <b>승인</b>을 눌러야 손님 화면에 보여요. 사진 오른쪽 위 ×로 사진만 지울 수 있어요.</p>
       <div>
         {reviews.length === 0 && <div className="empty">아직 리뷰가 없어요.</div>}
         {reviews.map((r) => (
@@ -53,6 +65,7 @@ export default function ReviewsTab({ data, reload, toast }: TabProps) {
               <span>
                 <span className="stars">{"★".repeat(r.rating)}<span style={{ color: "var(--line)" }}>{"★".repeat(5 - r.rating)}</span></span>
                 {r.service_label && ` · ${r.service_label}`}
+                {codeOf(r.id) && <> <span className="pill st-done" title={codeOf(r.id)!.memo}>번호 리뷰 {codeOf(r.id)!.code}{codeOf(r.id)!.memo && ` · ${codeOf(r.id)!.memo}`}</span></>}
                 {r.pending ? <> <span className="pill st-pending">승인 대기</span></> : r.hidden && <> <span className="pill st-canceled">숨김</span></>}
               </span>
               <span className="muted num">{r.name} · {r.created_at.slice(5, 10).replace("-", ".")}</span>
