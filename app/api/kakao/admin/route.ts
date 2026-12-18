@@ -39,7 +39,7 @@ export async function POST(req: Request) {
   }
   try {
     const people = (await getLinks()).filter((l) => l.refresh_token || l.label).map(view);
-    return Response.json({ ok: !error, error, people, missing: [] });
+    return Response.json({ ok: !error, error, people, missing: [], daily: Boolean(process.env.CRON_SECRET) });
   } catch {
     return Response.json({ ok: false, error: "db_update_needed", people: [], missing: [] });
   }

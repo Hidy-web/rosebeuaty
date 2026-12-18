@@ -8,6 +8,21 @@ import { price } from "@/lib/pricing";
 
 const TIMES = Array.from({ length: 109 }, (_, i) => 240 + i * 10); // 04:00 ~ 22:00, 10분 단위
 
+/** 카카오톡 알림 받는 분들께 새 일정을 알려요. 실패해도 일정은 이미 저장돼 있어요. */
+async function notifyKakao(id: string) {
+  try {
+    const { data } = await sb().auth.getSession();
+    await fetch("/api/notify-schedule", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${data.session?.access_token ?? ""}` },
+      body: JSON.stringify({ id }),
+      keepalive: true,
+    });
+  } catch {
+    /* 알림 실패는 무시해요 */
+  }
+}
+
 /** 전화·카톡으로 받은 예약이나 개인 일정을 관리자가 직접 넣어요. 넣은 시간은 일정표에 표시돼요 (손님 예약은 막지 않아요). */
 export default function AddSchedule({ data, day, rows, onClose, onSaved, toast }: {
   data: ShopData; day: string; rows: Booking[]; onClose: () => void; onSaved: () => void; toast: (m: string) => void;
@@ -53,10 +68,11 @@ export default function AddSchedule({ data, day, rows, onClose, onSaved, toast }
             items: items.map((i) => ({ id: i.svc.id, name: i.svc.name, price: i.svc.price, n: i.n })),
             address: f.address.trim(), event_note: "", date, start_min: start, duration_min: dur, subtotal, travel_fee: 0,
             total, deposit, early_fee: pr.early, discount: pr.discount, status: f.status, memo: f.memo.trim() };
-    const { error } = await sb().from("bookings").insert(row);
+    const { data: saved, error } = await sb().from("bookings").insert(row).select("id").single();
     setBusy(false);
     if (error) return toast(/kind/.test(error.message) ? "데이터베이스 업데이트가 필요해요. 안내받은 SQL을 먼저 실행해 주세요" : "저장하지 못했어요. 다시 시도해 주세요");
     toast(kind === "block" ? "시간을 막았어요. 일정표에 표시돼요" : "일정을 등록했어요");
+    if (saved?.id) notifyKakao(saved.id);
     onSaved();
   }
 
