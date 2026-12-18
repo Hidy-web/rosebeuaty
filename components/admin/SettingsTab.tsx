@@ -194,7 +194,7 @@ const KAKAO_ERROR: Record<string, string> = {
 };
 
 type KakaoPerson = { slot: number; label: string; connected: boolean; connected_at: string | null; last_sent_at: string | null; last_error: string };
-type KakaoStatus = { people: KakaoPerson[]; missing: string[] };
+type KakaoStatus = { people: KakaoPerson[]; missing: string[]; daily?: boolean };
 
 function KakaoBox({ toast }: { toast: (m: string) => void }) {
   const [st, setSt] = useState<KakaoStatus | null>(null);
@@ -275,7 +275,7 @@ function KakaoBox({ toast }: { toast: (m: string) => void }) {
   return (
     <>
       <h3>카카오톡 예약 알림</h3>
-      <p className="note">손님이 예약하면 알림 받는 분들의 카카오톡 &lsquo;나와의 채팅&rsquo;으로 예약 내용을 보내 드려요. 무료예요. 다른 분은 &lsquo;초대 링크 복사&rsquo;로 링크를 보내 그분 휴대폰에서 연결하게 하면 돼요.</p>
+      <p className="note">손님이 예약하거나 예약·일정 탭에서 일정을 직접 추가하면 알림 받는 분들의 카카오톡 &lsquo;나와의 채팅&rsquo;으로 내용을 보내 드려요. 무료예요. 다른 분은 &lsquo;초대 링크 복사&rsquo;로 링크를 보내 그분 휴대폰에서 연결하게 하면 돼요.</p>
       {!st ? (
         <p className="muted">확인 중…</p>
       ) : st.missing.length ? (
@@ -304,6 +304,10 @@ function KakaoBox({ toast }: { toast: (m: string) => void }) {
               </div>
             </div>
           ))}
+          <p className="note">
+            매일 저녁 8시쯤 내일 일정 알림:{" "}
+            {st.daily ? <b>켜짐</b> : <>꺼짐 (Vercel 환경 변수 <code>CRON_SECRET</code> 을 넣고 다시 배포하면 켜져요)</>}
+          </p>
           {nextSlot && (
             <div style={{ borderTop: "1px solid rgba(0,0,0,.08)", paddingTop: 10 }}>
               <div className="field">
