@@ -6,6 +6,7 @@ import { DOW, addDays, dLabel, hm, parseD, seoulNow, tenMinTimes, won } from "@/
 import type { TabProps } from "./AdminApp";
 import AddSchedule from "./AddSchedule";
 import BlockGrid from "./BlockGrid";
+import BookingEdit from "./BookingEdit";
 
 type Filter = Booking["status"] | "all";
 
@@ -19,6 +20,9 @@ export default function BookingsTab({ data, reload, toast, onPending }: TabProps
   const [blocking, setBlocking] = useState(false);
   const [timeId, setTimeId] = useState<string | null>(null);
   const [delId, setDelId] = useState<string | null>(null);
+  const [editId, setEditId] = useState<string | null>(null);
+  // 오른쪽 출장 일정표에서 누른 일정
+  const [pickId, setPickId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const { data: r, error } = await sb()
@@ -51,16 +55,31 @@ export default function BookingsTab({ data, reload, toast, onPending }: TabProps
   async function removeBooking(b: Booking) {
     const { data: gone, error } = await sb().from("bookings").delete().eq("id", b.id).select("id");
     setDelId(null);
-    if (error || !gone?.length) return toast("삭제하지 못했어요. 취소된 예약만 완전히 지울 수 있어요");
-    toast("예약을 완전히 삭제했어요");
+    if (error) return toast("삭제하지 못했어요. 다시 시도해 주세요");
+    // 데이터베이스 업데이트(2026-12-18 SQL) 전에는 취소된 예약·막은 시간만 지워져요
+    if (!gone?.length) return toast("삭제하지 못했어요. 안내받은 SQL(update-2026-12-18-admin-delete.sql)을 먼저 실행해 주세요");
+    setEditId(null);
+    if (pickId === b.id) setPickId(null);
+    toast(b.kind === "block" ? "일정을 지웠어요. 그 시간이 다시 열려요" : "예약을 완전히 삭제했어요");
     load();
   }
 
-  async function removeBlock(b: Booking) {
-    const { error } = await sb().from("bookings").delete().eq("id", b.id);
-    if (error) return toast("지우지 못했어요. 다시 시도해 주세요");
-    toast("막은 시간을 지웠어요. 그 시간이 다시 열려요");
-    load();
+  /** 수정·삭제 버튼 (삭제는 한 번 더 눌러야 지워져요) */
+  function editDelButtons(b: Booking, where: "list" | "tl") {
+    const k = `${where}:${b.id}`;
+    return (
+      <>
+        <button className="btn sm ghost" onClick={() => { setEditId(editId === k ? null : k); setTimeId(null); }}>수정</button>
+        {delId === k ? (
+          <>
+            <button className="btn sm danger solid" onClick={() => removeBooking(b)}>정말 삭제 (되돌릴 수 없어요)</button>
+            <button className="btn sm ghost" onClick={() => setDelId(null)}>그만두기</button>
+          </>
+        ) : (
+          <button className="btn sm danger" onClick={() => setDelId(k)}>삭제</button>
+        )}
+      </>
+    );
   }
 
   async function toggleClosed() {
@@ -130,7 +149,7 @@ export default function BookingsTab({ data, reload, toast, onPending }: TabProps
               onClose={() => setAdding(false)} onSaved={() => { setAdding(false); load(); }} />
           )}
           {filter === "canceled" && (
-            <p className="note">완전 삭제하면 기록이 사라지고 되돌릴 수 없어요. 예약금을 받았던 예약은 나중을 위해 취소 상태로 남겨 두길 권해요.</p>
+            <p className="note">삭제하면 기록이 사라지고 되돌릴 수 없어요. 예약금을 받았던 예약은 나중을 위해 취소 상태로 남겨 두길 권해요.</p>
           )}
           {filter === "pending" && pend.length > 0 && (
             <p className="note">통장에 입금자명과 예약금이 들어왔는지 확인한 뒤 확정을 눌러 주세요.</p>
@@ -173,11 +192,8 @@ export default function BookingsTab({ data, reload, toast, onPending }: TabProps
                     {!isBlock(b) && (b.status === "pending" || b.status === "confirmed") && (
                       <>
                         {b.phone && b.time_fixed === false && <a className="btn sm sage" href={`tel:${b.phone}`}>전화하기</a>}
-                        <button className="btn sm ghost" onClick={() => setTimeId(timeId === b.id ? null : b.id)}>시간 정하기</button>
+                        <button className="btn sm ghost" onClick={() => { setTimeId(timeId === b.id ? null : b.id); setEditId(null); }}>시간 정하기</button>
                       </>
-                    )}
-                    {isBlock(b) && (
-                      <button className="btn sm danger" onClick={() => removeBlock(b)}>지우기 (시간 다시 열기)</button>
                     )}
                     {!isBlock(b) && b.status === "pending" && (
                       <>
@@ -194,19 +210,13 @@ export default function BookingsTab({ data, reload, toast, onPending }: TabProps
                     )}
                     {b.status === "done" && <ReviewLinkButton b={b} toast={toast} />}
                     {b.status === "canceled" && !isBlock(b) && (
-                      <>
-                        <button className="btn sm ghost" onClick={() => setStatus(b, "pending", "입금 대기로 되돌렸어요")}>입금 대기로 되돌리기</button>
-                        {delId === b.id ? (
-                          <>
-                            <button className="btn sm danger solid" onClick={() => removeBooking(b)}>정말 삭제 (되돌릴 수 없어요)</button>
-                            <button className="btn sm ghost" onClick={() => setDelId(null)}>그만두기</button>
-                          </>
-                        ) : (
-                          <button className="btn sm danger" onClick={() => setDelId(b.id)}>완전 삭제</button>
-                        )}
-                      </>
+                      <button className="btn sm ghost" onClick={() => setStatus(b, "pending", "입금 대기로 되돌렸어요")}>입금 대기로 되돌리기</button>
                     )}
+                    {editDelButtons(b, "list")}
                   </div>
+                  {editId === `list:${b.id}` && (
+                    <BookingEdit b={b} rows={rows} toast={toast} onClose={() => setEditId(null)} onSaved={() => { setEditId(null); load(); }} />
+                  )}
                   {timeId === b.id && (
                     <TimeEdit b={b} rows={rows} toast={toast} onClose={() => setTimeId(null)} onSaved={() => { setTimeId(null); load(); }} />
                   )}
@@ -239,7 +249,10 @@ export default function BookingsTab({ data, reload, toast, onPending }: TabProps
                 const r = Math.max(1, Math.floor((b.start_min - st.open_min) / 10) + 1);
                 const span = Math.max(1, Math.ceil(b.duration_min / 10));
                 return (
-                  <div key={b.id} className={`tl-ev ${isBlock(b) ? "block" : b.status}`} style={{ gridRow: `${r} / span ${span}`, gridColumn: lane.get(b.id) ?? 1 }}>
+                  <div key={b.id} role="button" tabIndex={0} title="눌러서 수정·삭제"
+                    onClick={() => { setPickId(pickId === b.id ? null : b.id); setEditId(null); setDelId(null); }}
+                    onKeyDown={(e) => { if (e.key === "Enter") setPickId(pickId === b.id ? null : b.id); }}
+                    className={`tl-ev ${isBlock(b) ? "block" : b.status}`} style={{ gridRow: `${r} / span ${span}`, gridColumn: lane.get(b.id) ?? 1, cursor: "pointer", outline: pickId === b.id ? "2px solid var(--accent)" : undefined }}>
                     <b className="num">{hm(b.start_min)}–{hm(b.start_min + b.duration_min)}</b> {b.name}
                     {!isBlock(b) && b.time_fixed === false && " (대략)"}
                     {!isBlock(b) && <>{span > 3 ? <br /> : " · "}{itemsText(b)}</>}
@@ -249,7 +262,26 @@ export default function BookingsTab({ data, reload, toast, onPending }: TabProps
               })}
             </div>
           </div>
-          <p className="note">회색 칸은 막은 시간이에요. 같은 시간에 예약이 여러 건이면 옆으로 나란히 보여요. 손님은 막은 시간과 겹쳐도 예약할 수 있으니, 겹치는 예약은 다른 아티스트에게 나눠 주세요.</p>
+          {(() => {
+            const p = dayB.find((x) => x.id === pickId);
+            if (!p) return null;
+            return (
+              <div className="time-edit">
+                <div><b className="num">{hm(p.start_min)}–{hm(p.start_min + p.duration_min)}</b> {p.name}{" "}
+                  {isBlock(p) ? <span className="pill st-block">막은 시간</span> : <span className={`pill st-${p.status}`}>{STATUS_LABEL[p.status]}</span>}
+                  {!isBlock(p) && <span className="muted num"> · {p.code}</span>}
+                </div>
+                <div className="row-actions">
+                  {editDelButtons(p, "tl")}
+                  <button className="btn sm ghost" onClick={() => { setPickId(null); setEditId(null); setDelId(null); }}>닫기</button>
+                </div>
+                {editId === `tl:${p.id}` && (
+                  <BookingEdit b={p} rows={rows} toast={toast} onClose={() => setEditId(null)} onSaved={() => { setEditId(null); setPickId(null); load(); }} />
+                )}
+              </div>
+            );
+          })()}
+          <p className="note">일정을 누르면 수정하거나 삭제할 수 있어요. 회색 칸은 막은 시간이에요. 같은 시간에 예약이 여러 건이면 옆으로 나란히 보여요. 손님은 막은 시간과 겹쳐도 예약할 수 있으니, 겹치는 예약은 다른 아티스트에게 나눠 주세요.</p>
           <div className="row-actions">
             <button className="btn sm" onClick={() => setBlocking(!blocking)}>시간 막기 (10분 단위)</button>
             <button className="btn sm ghost" onClick={toggleClosed}>{closed ? "휴무 해제" : "이 날 휴무로 지정"}</button>
