@@ -10,7 +10,7 @@ import ExtraNotice from "./ExtraNotice";
 import { DEFAULT_REFUND_POLICY, lines } from "@/lib/pricing";
 import { Loading, Toast, useShopData, useToast } from "./useShopData";
 import BookingFlow from "./BookingFlow";
-import PhotoStrip, { PhotoViewer } from "./PhotoStrip";
+import HeroSlider, { PhotoViewer } from "./PhotoSlider";
 
 const GRAD = [
   ["#C9849E", "#6B2D4A"], ["#B79E86", "#5A4636"], ["#8FA9A0", "#3F5A51"], ["#D7A9A0", "#7B4A43"],
@@ -80,18 +80,12 @@ export default function GuestApp() {
       </div>
     );
 
-  const heroImg = portfolio[0];
   const startBooking = () => {
     setBooking(true);
     window.scrollTo(0, 0);
   };
   const openLookup = () => {
     setTab("lookup");
-    requestAnimationFrame(() => tabsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
-  };
-  const openPortfolio = () => {
-    setPf("전체");
-    setTab("portfolio");
     requestAnimationFrame(() => tabsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
   };
   const pcatName = (id: string | null) => pcats.find((c) => c.id === id)?.name ?? "";
@@ -101,12 +95,7 @@ export default function GuestApp() {
   return (
     <div className="guest">
       <section className="hero">
-        <div className="hero-photo" style={heroImg ? undefined : { background: "linear-gradient(160deg,#F2DCE2,#E7C9D1)" }}>
-          {heroImg && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={imageUrl(heroImg.image_path)} alt={heroImg.title || "대표 사진"} />
-          )}
-        </div>
+        <HeroSlider items={portfolio} catName={pcatName} />
         <p className="hero-en">Anytime, at your place</p>
         <h1>{st.tagline}</h1>
         <p className="hero-sub">
@@ -130,8 +119,6 @@ export default function GuestApp() {
         </a>
         {(st.promise ?? "").trim() && <p className="promise">{st.promise}</p>}
       </section>
-
-      <PhotoStrip items={portfolio} catName={pcatName} onSeeAll={openPortfolio} />
 
       <div ref={tabsRef} className="tab-area">
         {tab === "lookup" ? (

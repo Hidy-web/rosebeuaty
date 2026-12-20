@@ -4,89 +4,87 @@ import { createPortal } from "react-dom";
 import { imageUrl } from "@/lib/supabase";
 import type { PortfolioItem } from "@/lib/types";
 
-/** 첫 화면에 보여 줄 사진 수. 나머지는 '포트폴리오 전체 보기'에서 봐요. */
-const STRIP_MAX = 10;
+/** 대문에서 돌아가는 사진 수(포트폴리오 맨 앞부터). 관리자 화면에서 사진 순서를 바꾸면 대문 사진도 바뀌어요. */
+const HERO_MAX = 5;
+/** 손님이 가만히 있으면 몇 초마다 다음 사진으로 넘어갈지 */
+const AUTO_SEC = 4;
+/** 손님이 직접 넘기거나 만지면 자동 넘김을 몇 초 쉬었다가 다시 시작할지 */
+const PAUSE_SEC = 8;
 
 /**
- * 첫 화면 사진 줄: 손가락으로 좌우로 넘기고, PC에서는 화살표 버튼으로 넘겨요.
- * 사진을 누르면 크게 보기가 열리고, 맨 끝 칸은 포트폴리오 탭으로 이동해요.
+ * 대문(예약하기 버튼 위) 아치 사진 슬라이드.
+ * 손가락으로 좌우로 넘기거나 점을 누르고, 가만히 두면 AUTO_SEC초마다 다음 사진으로 넘어가요.
+ * 사진을 누르면 크게 보기가 열려요.
  */
-export default function PhotoStrip({
+export default function HeroSlider({
   items,
   catName,
-  onSeeAll,
 }: {
   items: PortfolioItem[];
   catName: (id: string | null) => string;
-  onSeeAll: () => void;
 }) {
   const rowRef = useRef<HTMLDivElement>(null);
-  const [atStart, setAtStart] = useState(true);
-  const [atEnd, setAtEnd] = useState(false);
+  const [idx, setIdx] = useState(0);
   const [open, setOpen] = useState<number | null>(null);
-  const shown = items.slice(0, STRIP_MAX);
+  const pauseUntil = useRef(0);
+  const shown = items.slice(0, HERO_MAX);
+  const n = shown.length;
 
-  const update = useCallback(() => {
+  const go = useCallback((i: number) => {
     const el = rowRef.current;
     if (!el) return;
-    setAtStart(el.scrollLeft <= 4);
-    setAtEnd(el.scrollLeft + el.clientWidth >= el.scrollWidth - 4);
+    el.scrollTo({ left: i * el.clientWidth, behavior: "smooth" });
   }, []);
 
-  useEffect(() => {
-    update();
-    window.addEventListener("resize", update);
-    return () => window.removeEventListener("resize", update);
-  }, [update, shown.length]);
-
-  if (!shown.length) return null;
-
-  const move = (dir: 1 | -1) => {
-    const el = rowRef.current;
-    if (!el) return;
-    el.scrollBy({ left: dir * el.clientWidth * 0.8, behavior: "smooth" });
+  const pause = () => {
+    pauseUntil.current = Date.now() + PAUSE_SEC * 1000;
   };
 
+  // 자동 넘김: 화면이 안 보이거나, 크게 보기 중이거나, 손님이 방금 만졌으면 쉬어요.
+  useEffect(() => {
+    if (n < 2) return;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    const t = window.setInterval(() => {
+      if (document.hidden || open !== null || Date.now() < pauseUntil.current) return;
+      const el = rowRef.current;
+      if (!el || !el.clientWidth) return;
+      const cur = Math.round(el.scrollLeft / el.clientWidth);
+      go(cur + 1 >= n ? 0 : cur + 1);
+    }, AUTO_SEC * 1000);
+    return () => window.clearInterval(t);
+  }, [n, open, go]);
+
+  const onScroll = () => {
+    const el = rowRef.current;
+    if (el && el.clientWidth) setIdx(Math.round(el.scrollLeft / el.clientWidth));
+  };
+
+  if (!n)
+    return <div className="hero-photo" style={{ background: "linear-gradient(160deg,#F2DCE2,#E7C9D1)" }} />;
+
   return (
-    <section className="strip" aria-label="작업 사진">
-      <div className="strip-head">
-        <div>
-          <p className="strip-en">Portfolio</p>
-          <h2>작업 사진</h2>
-        </div>
-        <button className="strip-all" onClick={onSeeAll}>
-          전체 보기 →
-        </button>
-      </div>
-      <div className="strip-wrap">
-        <div className="strip-row" ref={rowRef} onScroll={update}>
+    <div className="hero-slider" aria-roledescription="carousel" aria-label="작업 사진">
+      <div className="hero-photo" onPointerDown={pause} onMouseEnter={pause} onWheel={pause}>
+        <div className="hero-row" ref={rowRef} onScroll={onScroll} onTouchStart={pause}>
           {shown.map((p, i) => (
-            <button key={p.id} className="strip-card" onClick={() => setOpen(i)} aria-label={`${p.title || "작업 사진"} 크게 보기`}>
-              <span className="strip-photo">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={imageUrl(p.image_path)} alt={p.title} loading="lazy" decoding="async" />
-              </span>
-              {catName(p.category_id) && <span className="strip-tag">{catName(p.category_id)}</span>}
+            <button key={p.id} className="hero-slide" onClick={() => setOpen(i)}
+              aria-label={`${i + 1}번째 사진${p.title ? ` ${p.title}` : ""} 크게 보기`}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={imageUrl(p.image_path)} alt={p.title || "대표 사진"} loading={i === 0 ? "eager" : "lazy"} decoding="async" />
             </button>
           ))}
-          <button className="strip-card strip-more" onClick={onSeeAll}>
-            <span className="strip-photo">
-              <span className="en">More</span>
-              <span className="t">포트폴리오
-                <br />
-                전체 보기 →</span>
-            </span>
-          </button>
         </div>
-        <button className="strip-arrow prev" onClick={() => move(-1)} disabled={atStart} aria-label="이전 사진">
-          ‹
-        </button>
-        <button className="strip-arrow next" onClick={() => move(1)} disabled={atEnd} aria-label="다음 사진">
-          ›
-        </button>
       </div>
-      {open !== null && <PhotoViewer items={shown} start={open} catName={catName} onClose={() => setOpen(null)} />}
-    </section>
+      {n > 1 && (
+        <div className="hero-dots" role="group" aria-label="사진 고르기">
+          {shown.map((p, i) => (
+            <button key={p.id} aria-label={`${i + 1}번째 사진`} aria-current={i === idx}
+              onClick={() => { pause(); go(i); }} />
+          ))}
+        </div>
+      )}
+      {open !== null && <PhotoViewer items={shown} start={open} catName={catName} onClose={() => { pause(); setOpen(null); }} />}
+    </div>
   );
 }
 
