@@ -3,12 +3,14 @@
 export const WATERMARK = {
   /** 사진에 들어갈 문구 */
   text: "ROSE BEAUTY",
-  /** 로고 그림(public 폴더 안). 지금은 D 한글 인장 로고. 비워두면 위 문구를 써요 */
-  logoUrl: "/watermark-logo.png",
+  /** 로고 그림을 쓰려면 public 폴더에 넣고 경로를 적어요. 예: "/watermark-logo.png" (비워두면 문구를 써요) */
+  logoUrl: "",
   /** 보이는 사진 폭 대비 워터마크 폭 (0.5 = 50%) */
   widthRatio: 0.5,
   /** 진하기 (0 = 안 보임, 1 = 완전 진함). 사진 한가운데라 은은하게 둬요 */
   opacity: 0.3,
+  /** 가운데에서 아래로 내리는 정도 (보이는 사진 높이 대비, 0.15 = 15%). 얼굴을 덜 가리려고 내려요 */
+  offsetY: 0.18,
   /** 글자 색 */
   color: "#FFFFFF",
   /**
@@ -37,8 +39,10 @@ export async function drawWatermark(c: HTMLCanvasElement): Promise<void> {
   // 가운데를 safeAspect 비율로 잘랐을 때 보이는 폭
   const vw = Math.min(c.width, c.height * W.safeAspect);
   const targetW = vw * W.widthRatio;
+  // 가운데를 safeAspect 비율로 잘랐을 때 보이는 높이
+  const vh = Math.min(c.height, c.width / W.safeAspect);
   const cx = c.width / 2;
-  const cy = c.height / 2;
+  const cy = c.height / 2 + vh * W.offsetY;
 
   ctx.save();
   ctx.globalAlpha = W.opacity;
