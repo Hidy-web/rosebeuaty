@@ -215,7 +215,7 @@ function KakaoBox({ toast }: { toast: (m: string) => void }) {
     setBusy(true);
     const j = await call("/api/kakao/admin", body ?? {});
     setBusy(false);
-    if (Array.isArray(j.people)) setSt({ people: j.people, missing: j.missing ?? [] });
+    if (Array.isArray(j.people)) setSt({ people: j.people, missing: j.missing ?? [], daily: Boolean(j.daily) });
     return j;
   }
 
