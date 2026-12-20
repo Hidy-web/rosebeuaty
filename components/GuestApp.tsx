@@ -10,6 +10,7 @@ import ExtraNotice from "./ExtraNotice";
 import { DEFAULT_REFUND_POLICY, lines } from "@/lib/pricing";
 import { Loading, Toast, useShopData, useToast } from "./useShopData";
 import BookingFlow from "./BookingFlow";
+import HeroSlider, { PhotoViewer } from "./PhotoSlider";
 
 const GRAD = [
   ["#C9849E", "#6B2D4A"], ["#B79E86", "#5A4636"], ["#8FA9A0", "#3F5A51"], ["#D7A9A0", "#7B4A43"],
@@ -54,6 +55,7 @@ export default function GuestApp() {
   }, []);
   const [booking, setBooking] = useState(false);
   const [pf, setPf] = useState("전체");
+  const [viewAt, setViewAt] = useState<number | null>(null);
   const tabsRef = useRef<HTMLDivElement>(null);
 
   const visibleReviews = useMemo(() => (data?.reviews ?? []).filter((r) => !r.hidden), [data]);
@@ -78,7 +80,6 @@ export default function GuestApp() {
       </div>
     );
 
-  const heroImg = portfolio[0];
   const startBooking = () => {
     setBooking(true);
     window.scrollTo(0, 0);
@@ -94,12 +95,7 @@ export default function GuestApp() {
   return (
     <div className="guest">
       <section className="hero">
-        <div className="hero-photo" style={heroImg ? undefined : { background: "linear-gradient(160deg,#F2DCE2,#E7C9D1)" }}>
-          {heroImg && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={imageUrl(heroImg.image_path)} alt={heroImg.title || "대표 사진"} />
-          )}
-        </div>
+        <HeroSlider items={portfolio} catName={pcatName} />
         <p className="hero-en">Anytime, at your place</p>
         <h1>{st.tagline}</h1>
         <p className="hero-sub">
@@ -197,18 +193,20 @@ export default function GuestApp() {
                   {shownPf.map((p, i) => {
                     const g = GRAD[i % GRAD.length];
                     return (
-                      <div key={p.id} className="shot has-img" style={{ background: `linear-gradient(155deg,${g[0]},${g[1]})` }}>
+                      <button key={p.id} className="shot has-img" style={{ background: `linear-gradient(155deg,${g[0]},${g[1]})` }}
+                        onClick={() => setViewAt(i)} aria-label={`${p.title || "작업 사진"} 크게 보기`}>
                         {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={imageUrl(p.image_path)} alt={p.title} loading="lazy" />
+                        <img src={imageUrl(p.image_path)} alt={p.title} loading="lazy" decoding="async" />
                         <span className="tag">{pcatName(p.category_id)}</span>
                         <span className="cap">{p.title}</span>
-                      </div>
+                      </button>
                     );
                   })}
                 </div>
               ) : (
                 <div className="empty">아직 올린 사진이 없어요.</div>
               )}
+              {viewAt !== null && <PhotoViewer items={shownPf} start={viewAt} catName={pcatName} onClose={() => setViewAt(null)} />}
             </div>
           )}
 
