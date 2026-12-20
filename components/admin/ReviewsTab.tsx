@@ -56,7 +56,7 @@ export default function ReviewsTab({ data, reload, toast }: TabProps) {
       </div>
       <ReviewCodes codes={codes} services={data.services} shopName={data.settings.shop_name} onChanged={loadCodes} toast={toast} />
       <NoticeBox initial={data.settings.review_notice ?? ""} reload={reload} toast={toast} />
-      <p className="note">번호로 쓴 리뷰는 관리자 화면에만 <b>번호 리뷰</b> 표시가 붙고, 손님 화면에서는 다른 리뷰와 똑같이 보여요. 숨긴 리뷰는 손님 화면에 보이지 않고 평점 계산에서도 빠져요. 답글을 달면 리뷰 아래에 &ldquo;사장님 답글&rdquo;로 보여요. 사진이 있는 리뷰와 번호로 쓴 리뷰는 <b>승인</b>을 눌러야 손님 화면에 보여요. 사진 오른쪽 위 ×로 사진만 지울 수 있어요.</p>
+      <p className="note">번호로 쓴 리뷰는 관리자 화면에만 <b>번호 리뷰</b> 표시가 붙고, 손님 화면에서는 다른 리뷰와 똑같이 보여요. 숨긴 리뷰는 손님 화면에 보이지 않고 평점 계산에서도 빠져요. 답글을 달면 리뷰 아래에 &ldquo;답글&rdquo;로 보여요. 사진이 있는 리뷰와 번호로 쓴 리뷰는 <b>승인</b>을 눌러야 손님 화면에 보여요. 사진 오른쪽 위 ×로 사진만 지울 수 있어요.</p>
       <div>
         {reviews.length === 0 && <div className="empty">아직 리뷰가 없어요.</div>}
         {reviews.map((r) => (

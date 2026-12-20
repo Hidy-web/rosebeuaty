@@ -57,8 +57,8 @@ export function reviewErrorText(message: string) {
     invalid_photos: "사진을 다시 골라 주세요. (최대 3장)",
     invalid_name: "이름을 입력해 주세요.",
     code_not_found: "없는 리뷰 번호예요. 받으신 번호를 다시 확인해 주세요.",
-    code_expired: "쓸 수 있는 기간이 지난 리뷰 번호예요. 사장님께 새 번호를 받아 주세요.",
-    code_used_up: "이미 사용한 리뷰 번호예요. 사장님께 새 번호를 받아 주세요.",
+    code_expired: "쓸 수 있는 기간이 지난 리뷰 번호예요. 새 번호를 요청해 주세요.",
+    code_used_up: "이미 사용한 리뷰 번호예요. 새 번호를 요청해 주세요.",
   };
   for (const k of Object.keys(map)) if (message.includes(k)) return map[k];
   return "리뷰를 등록하지 못했어요. 잠시 후 다시 시도해 주세요.";
