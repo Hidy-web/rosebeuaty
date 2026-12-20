@@ -3,8 +3,8 @@
 export const WATERMARK = {
   /** 사진에 들어갈 문구 */
   text: "ROSE BEAUTY",
-  /** 로고 그림을 쓰려면 public 폴더에 넣고 경로를 적어요. 예: "/watermark-logo.png" (비워두면 문구를 써요) */
-  logoUrl: "",
+  /** 로고 그림(public 폴더 안). 지금은 D 한글 인장 로고. 비워두면 위 문구를 써요 */
+  logoUrl: "/watermark-logo.png",
   /** 보이는 사진 폭 대비 워터마크 폭 (0.5 = 50%) */
   widthRatio: 0.5,
   /** 진하기 (0 = 안 보임, 1 = 완전 진함). 사진 한가운데라 은은하게 둬요 */
