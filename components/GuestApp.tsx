@@ -1,5 +1,6 @@
 "use client";
 import { faqList, type Faq } from "@/lib/faq";
+import { KAKAO_CHANNEL_CHAT_URL } from "@/lib/contact";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { imageUrl, reviewErrorText, reviewPhotoUrl, sb } from "@/lib/supabase";
 import { compressImage } from "@/lib/image";
@@ -117,6 +118,9 @@ export default function GuestApp() {
             <span className="t">예약 확인 →</span>
           </button>
         </div>
+        <a className="btn kakao sm kakao-chat" href={KAKAO_CHANNEL_CHAT_URL} target="_blank" rel="noopener noreferrer">
+          카카오톡으로 상담하기
+        </a>
         {(st.promise ?? "").trim() && <p className="promise">{st.promise}</p>}
       </section>
 
@@ -224,7 +228,7 @@ export default function GuestApp() {
       </section>
       <FaqSection items={faqList(st.faq)} />
       <p className="footer">
-        {st.shop_name} · <a href="/privacy"><b>개인정보 처리방침</b></a> · <a href="/admin">관리자</a>
+        {st.shop_name} · <a href={KAKAO_CHANNEL_CHAT_URL} target="_blank" rel="noopener noreferrer">카카오톡 상담</a> · <a href="/privacy"><b>개인정보 처리방침</b></a> · <a href="/admin">관리자</a>
       </p>
       <div className="cta-bar">
         <button className="btn ghost" onClick={openLookup}>예약 확인</button>
@@ -572,7 +576,10 @@ function FaqSection({ items }: { items: Faq[] }) {
           </details>
         ))}
       </div>
-      <p className="note">더 궁금한 점은 예약 신청 후 연락드릴 때 편하게 물어봐 주세요.</p>
+      <p className="note">더 궁금한 점은 카카오톡으로 편하게 물어봐 주세요.</p>
+      <div>
+        <a className="btn kakao sm" href={KAKAO_CHANNEL_CHAT_URL} target="_blank" rel="noopener noreferrer">카카오톡 상담</a>
+      </div>
     </section>
   );
 }
