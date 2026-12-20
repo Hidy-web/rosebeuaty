@@ -6,6 +6,7 @@ import type { ShopData } from "./useShopData";
 import { ConsentSummary } from "./PrivacyPolicy";
 import ExtraNotice from "./ExtraNotice";
 import { copyText, kakaoEnabled, shareKakao, shareNative } from "@/lib/share";
+import { KAKAO_CHANNEL_CHAT_URL } from "@/lib/contact";
 import { DEFAULT_REFUND_POLICY, lines, price } from "@/lib/pricing";
 
 type Made = {
@@ -550,6 +551,10 @@ export default function BookingFlow({ data, onExit, toast }: { data: ShopData; o
           <p className="note">
             예약번호를 꼭 저장해 두세요. &ldquo;예약 확인&rdquo; 탭에서 예약번호와 연락처로 상태를 볼 수 있어요. 당일에는 총 금액에서 예약금을 뺀{" "}
             {won(made.res.total - made.res.deposit)}을 결제하시면 돼요.
+          </p>
+          <p className="note">
+            궁금한 점이나 일정 변경은{" "}
+            <a href={KAKAO_CHANNEL_CHAT_URL} target="_blank" rel="noopener noreferrer"><b>카카오톡 상담</b></a>으로 예약번호와 함께 남겨 주세요.
           </p>
           <div><button className="btn ghost" onClick={onExit}>처음으로</button></div>
         </>
