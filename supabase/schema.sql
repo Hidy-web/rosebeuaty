@@ -192,7 +192,7 @@ alter table reviews add column if not exists photos text[] not null default '{}'
 alter table reviews add column if not exists pending boolean not null default false;
 alter table bookings enable row level security;
 -- 손님은 예약 목록을 직접 볼 수 없어요. 예약은 아래 함수로만 만들어요.
--- 관리자는 예약을 보고 고칠 수 있어요. 완전 삭제는 취소된 예약과 개인 일정만 돼요.
+-- 관리자는 예약을 보고 고치고 지울 수 있어요.
 drop policy if exists "bookings admin all" on bookings;
 drop policy if exists "bookings admin select" on bookings;
 create policy "bookings admin select" on bookings for select using (is_admin());
@@ -201,7 +201,7 @@ create policy "bookings admin insert" on bookings for insert with check (is_admi
 drop policy if exists "bookings admin update" on bookings;
 create policy "bookings admin update" on bookings for update using (is_admin()) with check (is_admin());
 drop policy if exists "bookings admin delete" on bookings;
-create policy "bookings admin delete" on bookings for delete using (is_admin() and (status = 'canceled' or kind = 'block'));
+create policy "bookings admin delete" on bookings for delete using (is_admin());
 
 -- 손님 화면이 빈 시간을 계산할 때 쓰는 함수 (이름·연락처는 돌려주지 않음)
 create or replace function busy_slots(d_from date, d_to date)
