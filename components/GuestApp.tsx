@@ -359,7 +359,7 @@ function ReviewsTab({ notice, reviews, avg, onPosted, toast, token, initialCode,
     setPhone("");
     setBody("");
     setRating(5);
-    toast(byCode ? "리뷰를 등록했어요. 사장님 확인 후 공개돼요. 감사해요!" : hadPhotos ? "리뷰를 등록했어요. 사진 리뷰는 사장님 확인 후 공개돼요" : "리뷰를 등록했어요");
+    toast(byCode ? "리뷰를 등록했어요. 확인 후 공개돼요. 감사해요!" : hadPhotos ? "리뷰를 등록했어요. 사진 리뷰는 확인 후 공개돼요" : "리뷰를 등록했어요");
     onPosted();
   }
 
@@ -401,7 +401,7 @@ function ReviewsTab({ notice, reviews, avg, onPosted, toast, token, initialCode,
             )}
             {r.reply && (
               <div className="reply">
-                <b>사장님 답글</b>
+                <b>답글</b>
                 <p>{r.reply}</p>
               </div>
             )}
@@ -423,7 +423,7 @@ function ReviewsTab({ notice, reviews, avg, onPosted, toast, token, initialCode,
         {!token && mode === "rv" && (
           <>
             <p className="muted" style={{ fontSize: ".85rem", margin: 0 }}>
-              사장님께 받은 리뷰 번호(RV-로 시작)를 넣고 <b>확인</b>을 눌러 주세요. 후기는 사장님 확인 후 공개돼요.
+              받으신 리뷰 번호(RV-로 시작)를 넣고 <b>확인</b>을 눌러 주세요. 후기는 확인 후 공개돼요.
             </p>
             <div className="field">
               <label htmlFor="rv-num">리뷰 번호</label>
@@ -492,7 +492,7 @@ function ReviewsTab({ notice, reviews, avg, onPosted, toast, token, initialCode,
             )}
           </div>
           <input ref={picRef} type="file" accept="image/*" multiple hidden onChange={(e) => addPics(e.target.files)} />
-          <p className="note" style={{ margin: 0 }}>사진은 자동으로 작게 줄여서 올라가요. 사진이 있는 리뷰는 사장님 확인 후 공개돼요.</p>
+          <p className="note" style={{ margin: 0 }}>사진은 자동으로 작게 줄여서 올라가요. 사진이 있는 리뷰는 확인 후 공개돼요.</p>
         </div>
         {err && <p className="err" style={{ margin: 0 }}>{err}</p>}
         <div>
