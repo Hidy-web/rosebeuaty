@@ -5,7 +5,7 @@ import { imageUrl } from "@/lib/supabase";
 import type { PortfolioItem } from "@/lib/types";
 
 /** 대문에서 돌아가는 사진 수(포트폴리오 맨 앞부터). 관리자 화면에서 사진 순서를 바꾸면 대문 사진도 바뀌어요. */
-const HERO_MAX = 5;
+export const HERO_MAX = 5;
 /** 손님이 가만히 있으면 몇 초마다 다음 사진으로 넘어갈지 */
 const AUTO_SEC = 4;
 /** 손님이 직접 넘기거나 만지면 자동 넘김을 몇 초 쉬었다가 다시 시작할지 */

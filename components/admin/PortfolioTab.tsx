@@ -4,6 +4,7 @@ import { imageUrl, sb } from "@/lib/supabase";
 import type { PortfolioItem } from "@/lib/types";
 import type { TabProps } from "./AdminApp";
 import { drawWatermark } from "@/lib/watermark";
+import { HERO_MAX } from "../PhotoSlider";
 
 /** 사진을 긴 변 1600px JPEG로 줄이고, 오른쪽 아래에 워터마크를 넣어서 올려요. */
 function shrink(file: File): Promise<Blob> {
@@ -120,14 +121,21 @@ export default function PortfolioTab({ data, reload, toast }: TabProps) {
     reload();
   }
 
+  // 보이는 사진이 앞, 숨긴 사진은 맨 아래에 따로 모아요. 순서(sort)는 그대로라서 다시 보이면 원래 자리로 돌아가요.
+  const shown = portfolio.filter((p) => !p.hidden);
+  const hiddenList = portfolio.filter((p) => p.hidden);
+
   async function move(p: PortfolioItem, dir: -1 | 1) {
-    const i = portfolio.findIndex((x) => x.id === p.id);
-    const q = portfolio[i + dir];
+    const group = p.hidden ? hiddenList : shown;
+    const gi = group.findIndex((x) => x.id === p.id);
+    const q = group[gi + dir];
     if (!q) return;
     const c = sb();
-    // 순서 값이 같을 수 있어서 위치 번호로 다시 매겨요.
+    // 순서 값이 같을 수 있어서 위치 번호로 다시 매겨요. 같은 묶음(보이는/숨긴) 안에서 두 사진 자리만 바꿔요.
     const order = portfolio.map((x) => x.id);
-    [order[i], order[i + dir]] = [order[i + dir], order[i]];
+    const i = order.indexOf(p.id);
+    const j = order.indexOf(q.id);
+    [order[i], order[j]] = [order[j], order[i]];
     const res = await Promise.all([
       c.from("portfolio_items").update({ sort: order.indexOf(p.id) }).eq("id", p.id),
       c.from("portfolio_items").update({ sort: order.indexOf(q.id) }).eq("id", q.id),
@@ -154,6 +162,13 @@ export default function PortfolioTab({ data, reload, toast }: TabProps) {
     if (r.error) return toast("저장하지 못했어요. 다시 시도해 주세요");
     setEditId(null);
     toast("제목과 분류를 바꿨어요");
+    reload();
+  }
+
+  async function toggleHidden(p: PortfolioItem) {
+    const r = await sb().from("portfolio_items").update({ hidden: !p.hidden }).eq("id", p.id);
+    if (r.error) return toast("바꾸지 못했어요. Supabase에서 숨기기용 SQL을 먼저 실행해 주세요");
+    toast(p.hidden ? "사진을 다시 보이게 했어요" : "사진을 숨겼어요. 손님 화면에 안 보여요");
     reload();
   }
 
@@ -191,6 +206,43 @@ export default function PortfolioTab({ data, reload, toast }: TabProps) {
     reload();
   }
 
+  const renderItem = (p: PortfolioItem, i: number, list: PortfolioItem[]) => (
+    <div className={`pf-item ${p.hidden ? "is-hidden" : ""}`} key={p.id}>
+      <div className="shot has-img" style={{ background: "var(--sunk)" }}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={imageUrl(p.image_path)} alt={p.title} loading="lazy" />
+        <span className="tag">{catName(p.category_id)}</span>
+        <span className="cap">{p.title}</span>
+        {!p.hidden && i < HERO_MAX && <span className="hero-no" title="손님 첫 화면 대문 슬라이드에 나오는 사진">대문 {i + 1}</span>}
+        {p.hidden && <span className="hid-badge">숨김 · 손님에게 안 보여요</span>}
+      </div>
+      {editId === p.id ? (
+        <div className="pf-edit">
+          <input value={editTitle} maxLength={60} onChange={(e) => setEditTitle(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") saveEdit(p); if (e.key === "Escape") setEditId(null); }} placeholder="제목" aria-label="제목" autoFocus />
+          <select value={editCat} onChange={(e) => setEditCat(e.target.value)} aria-label="분류">
+            {pcats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </select>
+          <div className="row-actions">
+            <button className="btn sm" disabled={saving} onClick={() => saveEdit(p)}>{saving ? "저장 중…" : "저장"}</button>
+            <button className="btn sm ghost" disabled={saving} onClick={() => setEditId(null)}>취소</button>
+          </div>
+        </div>
+      ) : (
+      <div className="row-actions">
+        <button className="btn sm ghost" aria-label="앞으로" disabled={i === 0} onClick={() => move(p, -1)}>←</button>
+        <button className="btn sm ghost" aria-label="뒤로" disabled={i === list.length - 1} onClick={() => move(p, 1)}>→</button>
+        {delId === p.id ? (
+          <button className="btn sm danger" onClick={() => del(p)}>정말 삭제</button>
+        ) : (
+          <button className="btn sm danger" onClick={() => setDelId(p.id)}>삭제</button>
+        )}
+        <button className={`btn sm ${p.hidden ? "" : "ghost"}`} onClick={() => toggleHidden(p)}>{p.hidden ? "다시 보이기" : "숨기기"}</button>
+        <button className="btn sm ghost" onClick={() => startEdit(p)}>수정</button>
+      </div>
+      )}
+    </div>
+  );
+
   return (
     <section
       className="panel"
@@ -200,7 +252,7 @@ export default function PortfolioTab({ data, reload, toast }: TabProps) {
     >
       <div className="panel-head">
         <h2>포트폴리오</h2>
-        <span className="muted num">사진 {portfolio.length}장</span>
+        <span className="muted num">사진 {portfolio.length}장{hiddenList.length > 0 && ` · 숨김 ${hiddenList.length}장`}</span>
       </div>
 
       <div className="pcat-row">
@@ -264,41 +316,22 @@ export default function PortfolioTab({ data, reload, toast }: TabProps) {
       {portfolio.length === 0 ? (
         <div className="empty">아직 올린 사진이 없어요.</div>
       ) : (
-        <div className="pf-admin">
-          {portfolio.map((p, i) => (
-            <div className="pf-item" key={p.id}>
-              <div className="shot has-img" style={{ background: "var(--sunk)" }}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={imageUrl(p.image_path)} alt={p.title} loading="lazy" />
-                <span className="tag">{catName(p.category_id)}</span>
-                <span className="cap">{p.title}</span>
+        <>
+          {shown.length > 0 ? (
+            <div className="pf-admin">{shown.map((p, i) => renderItem(p, i, shown))}</div>
+          ) : (
+            <div className="empty">손님에게 보이는 사진이 없어요. 아래 숨긴 사진을 다시 보이게 해 주세요.</div>
+          )}
+          {hiddenList.length > 0 && (
+            <>
+              <div className="pf-hidden-head">
+                <h3>숨긴 사진</h3>
+                <span className="muted num">{hiddenList.length}장 · 손님 화면에 안 보여요</span>
               </div>
-              {editId === p.id ? (
-                <div className="pf-edit">
-                  <input value={editTitle} maxLength={60} onChange={(e) => setEditTitle(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") saveEdit(p); if (e.key === "Escape") setEditId(null); }} placeholder="제목" aria-label="제목" autoFocus />
-                  <select value={editCat} onChange={(e) => setEditCat(e.target.value)} aria-label="분류">
-                    {pcats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-                  </select>
-                  <div className="row-actions">
-                    <button className="btn sm" disabled={saving} onClick={() => saveEdit(p)}>{saving ? "저장 중…" : "저장"}</button>
-                    <button className="btn sm ghost" disabled={saving} onClick={() => setEditId(null)}>취소</button>
-                  </div>
-                </div>
-              ) : (
-              <div className="row-actions">
-                <button className="btn sm ghost" aria-label="앞으로" disabled={i === 0} onClick={() => move(p, -1)}>←</button>
-                <button className="btn sm ghost" aria-label="뒤로" disabled={i === portfolio.length - 1} onClick={() => move(p, 1)}>→</button>
-                {delId === p.id ? (
-                  <button className="btn sm danger" onClick={() => del(p)}>정말 삭제</button>
-                ) : (
-                  <button className="btn sm danger" onClick={() => setDelId(p.id)}>삭제</button>
-                )}
-                <button className="btn sm ghost" onClick={() => startEdit(p)}>수정</button>
-              </div>
-              )}
-            </div>
-          ))}
-        </div>
+              <div className="pf-admin">{hiddenList.map((p, i) => renderItem(p, i, hiddenList))}</div>
+            </>
+          )}
+        </>
       )}
     </section>
   );

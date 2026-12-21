@@ -104,6 +104,7 @@ create table if not exists portfolio_items (
   sort int not null default 0,
   created_at timestamptz not null default now()
 );
+alter table portfolio_items add column if not exists hidden boolean not null default false;
 alter table portfolio_categories enable row level security;
 alter table portfolio_items enable row level security;
 drop policy if exists "pf cat public read" on portfolio_categories;
