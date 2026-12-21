@@ -62,7 +62,9 @@ export default function GuestApp() {
   const avg = visibleReviews.length ? visibleReviews.reduce((a, r) => a + r.rating, 0) / visibleReviews.length : 0;
 
   if (!data) return <Loading error={error} onRetry={reload} />;
-  const { settings: st, cats, services, pcats, portfolio } = data;
+  const { settings: st, cats, services, pcats } = data;
+  // 관리자가 숨긴 사진은 손님 화면(대문 슬라이드·포트폴리오 탭) 어디에도 안 보여요.
+  const portfolio = data.portfolio.filter((p) => !p.hidden);
   const live = (cid: string) => services.filter((s) => s.category_id === cid && !s.deleted);
 
   if (booking)

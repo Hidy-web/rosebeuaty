@@ -58,6 +58,8 @@ export type PortfolioItem = {
   image_path: string;
   sort: number;
   created_at: string;
+  /** 관리자가 숨긴 사진(손님 화면에 안 보임). SQL 실행 전에는 값이 없어요. */
+  hidden?: boolean;
 };
 
 export type Review = {
