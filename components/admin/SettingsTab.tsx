@@ -187,7 +187,7 @@ const KAKAO_ERROR: Record<string, string> = {
   token_KOE010: "클라이언트 시크릿이 틀렸어요. 카카오 REST API 키 화면의 클라이언트 시크릿을 Vercel KAKAO_CLIENT_SECRET에 다시 넣고 Redeploy 해 주세요",
   token_invalid_client: "클라이언트 시크릿이 틀렸어요. 카카오 REST API 키 화면의 클라이언트 시크릿을 Vercel KAKAO_CLIENT_SECRET에 다시 넣고 Redeploy 해 주세요",
   token_KOE101: "REST API 키가 틀렸어요. 카카오 '플랫폼 키 > REST API 키' 값을 Vercel KAKAO_REST_API_KEY에 다시 넣고 Redeploy 해 주세요",
-  token_KOE006: "리다이렉트 URI가 안 맞아요. 카카오 REST API 키 화면에 https://rosebeuaty.vercel.app/api/kakao/callback 을 그대로 넣어 주세요",
+  token_KOE006: "리다이렉트 URI가 안 맞아요. 카카오 REST API 키 화면에 지금 열린 사이트 주소 뒤에 /api/kakao/callback 을 붙여 넣어 주세요",
   token_KOE320: "로그인 확인 코드가 만료됐어요. 다시 연결해 주세요",
   auth_access_denied: "카카오 로그인에서 동의하지 않았어요. 다시 연결해서 동의해 주세요",
   db_update_needed: "데이터베이스 업데이트가 필요해요. 안내받은 SQL을 먼저 실행해 주세요",
